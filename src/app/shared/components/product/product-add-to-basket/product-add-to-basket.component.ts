@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Input, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, combineLatest } from 'rxjs';
-import { map, startWith } from 'rxjs/operators';
+import { distinctUntilChanged, map, startWith } from 'rxjs/operators';
 
 import { AccountFacade } from 'ish-core/facades/account.facade';
 import { CheckoutFacade } from 'ish-core/facades/checkout.facade';
@@ -56,7 +56,16 @@ export class ProductAddToBasketComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   ngOnInit() {
-    this.visible$ = this.context.select('displayProperties', 'addToBasket');
+    const contextReady$ = combineLatest([this.context.select('product'), this.context.select('prices')]).pipe(
+      map(([product, prices]) => !!product && prices !== undefined),
+      startWith(false),
+      distinctUntilChanged()
+    );
+
+    this.visible$ = combineLatest([contextReady$, this.context.select('displayProperties', 'addToBasket')]).pipe(
+      map(([ready, addToBasket]) => ready && addToBasket)
+    );
+
     this.translationKey$ = this.context.select('product').pipe(
       map(product =>
         ProductHelper.isRetailSet(product) ? 'product.add_to_cart.retailset.link' : 'product.add_to_cart.link'
