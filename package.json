@@ -88,6 +88,7 @@
     "angular-oauth2-oidc": "^16.0.0",
     "angulartics2": "^14.1.0",
     "bootstrap": "^5.3.8",
+    "bootstrap-icons": "^1.13.1",
     "date-fns": "^4.1.0",
     "express": "^4.22.1",
     "express-http-proxy": "^2.1.2",
