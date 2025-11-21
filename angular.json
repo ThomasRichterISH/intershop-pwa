@@ -44,7 +44,12 @@
               "includePaths": ["src/styles/themes/theme_placeholder"]
             },
             "sourceMap": true,
-            "allowedCommonJsDependencies": ["localforage"]
+            "allowedCommonJsDependencies": ["localforage"],
+            "optimization": {
+              "styles": {
+                "inlineCritical": false
+              }
+            }
           },
           "defaultConfiguration": "b2b,production",
           "configurations": {
@@ -107,28 +112,28 @@
         "serve": {
           "builder": "@angular-builders/custom-webpack:dev-server",
           "options": {
-            "browserTarget": "intershop-pwa:build"
+            "buildTarget": "intershop-pwa:build"
           },
           "defaultConfiguration": "b2b,development",
           "configurations": {
             "production": {
-              "browserTarget": "intershop-pwa:build:production"
+              "buildTarget": "intershop-pwa:build:production"
             },
             "development": {
-              "browserTarget": "intershop-pwa:build:development"
+              "buildTarget": "intershop-pwa:build:development"
             },
             "b2b": {
-              "browserTarget": "intershop-pwa:build:b2b"
+              "buildTarget": "intershop-pwa:build:b2b"
             },
             "b2c": {
-              "browserTarget": "intershop-pwa:build:b2c"
+              "buildTarget": "intershop-pwa:build:b2c"
             }
           }
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "intershop-pwa:build"
+            "buildTarget": "intershop-pwa:build"
           }
         },
         "lint": {
@@ -162,7 +167,7 @@
           }
         },
         "serve-ssr": {
-          "builder": "@nguniversal/builders:ssr-dev-server",
+          "builder": "@angular-devkit/build-angular:ssr-dev-server",
           "options": {
             "browserTarget": "intershop-pwa:build",
             "serverTarget": "intershop-pwa:server"
@@ -223,7 +228,7 @@
         "serve": {
           "builder": "@angular-builders/custom-webpack:dev-server",
           "options": {
-            "browserTarget": "organization-management:build"
+            "buildTarget": "organization-management:build"
           }
         }
       }
@@ -270,7 +275,7 @@
         "serve": {
           "builder": "@angular-builders/custom-webpack:dev-server",
           "options": {
-            "browserTarget": "requisition-management:build"
+            "buildTarget": "requisition-management:build"
           }
         }
       }
