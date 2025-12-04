@@ -1,12 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
-import { MockComponent, MockPipe } from 'ng-mocks';
 import { of } from 'rxjs';
 import { anything, instance, mock, verify, when } from 'ts-mockito';
 
 import { ProductContextFacade } from 'ish-core/facades/product-context.facade';
-import { FeatureTogglePipe } from 'ish-core/pipes/feature-toggle.pipe';
+import { FeatureToggleModule, FeatureToggleType } from 'ish-core/feature-toggle.module';
+import { IconModule } from 'ish-core/icon.module';
 
 import { CompareFacade } from '../../facades/compare.facade';
 
@@ -21,14 +20,15 @@ describe('Product Add To Compare Component', () => {
   beforeEach(async () => {
     const context = mock(ProductContextFacade);
     when(context.select('displayProperties', 'addToCompare')).thenReturn(of(true));
+    when(context.select('sku')).thenReturn(of('SKU'));
 
     compareFacade = mock(CompareFacade);
 
     await TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot()],
-      declarations: [
-        MockComponent(FaIconComponent),
-        MockPipe(FeatureTogglePipe, () => true),
+      imports: [
+        TranslateModule.forRoot(),
+        FeatureToggleModule.forTesting('compare' as FeatureToggleType),
+        IconModule,
         ProductAddToCompareComponent,
       ],
       providers: [

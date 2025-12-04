@@ -12,32 +12,26 @@ import { ProductContextDirective } from './directives/product-context.directive'
 import { ScrollDirective } from './directives/scroll.directive';
 import { ServerHtmlDirective } from './directives/server-html.directive';
 
+const declaredDirectives = [
+  BrowserLazyViewDirective,
+  ClickOutsideDirective,
+  FocusOutsideDirective,
+  FormSubmitDirective,
+  IdentityProviderCapabilityDirective,
+  IntersectionObserverDirective,
+];
+
+const standaloneDirectives = [
+  ProductContextAccessDirective,
+  ProductContextDirective,
+  ServerHtmlDirective,
+  ScrollDirective,
+  LazyLoadingContentDirective,
+];
+
 @NgModule({
-  declarations: [
-    BrowserLazyViewDirective,
-    ClickOutsideDirective,
-    FocusOutsideDirective,
-    FormSubmitDirective,
-    IdentityProviderCapabilityDirective,
-    IntersectionObserverDirective,
-    LazyLoadingContentDirective,
-    ProductContextAccessDirective,
-    ProductContextDirective,
-    ScrollDirective,
-    ServerHtmlDirective,
-  ],
-  exports: [
-    BrowserLazyViewDirective,
-    ClickOutsideDirective,
-    FocusOutsideDirective,
-    FormSubmitDirective,
-    IdentityProviderCapabilityDirective,
-    IntersectionObserverDirective,
-    LazyLoadingContentDirective,
-    ProductContextAccessDirective,
-    ProductContextDirective,
-    ScrollDirective,
-    ServerHtmlDirective,
-  ],
+  declarations: declaredDirectives,
+  imports: standaloneDirectives,
+  exports: [...declaredDirectives, ...standaloneDirectives],
 })
 export class DirectivesModule {}

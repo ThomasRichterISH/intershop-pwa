@@ -10,6 +10,10 @@ import { ProductLinks } from 'ish-core/models/product-links/product-links.model'
 import { ProductCompletenessLevel } from 'ish-core/models/product/product.model';
 import { InjectSingle } from 'ish-core/utils/injection';
 import { mapToProperty } from 'ish-core/utils/operators';
+import { SwiperModule } from 'swiper/angular';
+import { NgIf, NgFor, AsyncPipe } from '@angular/common';
+import { ProductItemComponent } from 'ish-shared/components/product/product-item/product-item.component';
+import { ProductContextDirective } from 'ish-core/directives/product-context.directive';
 
 SwiperCore.use([Navigation, Pagination, A11y]);
 
@@ -27,6 +31,8 @@ SwiperCore.use([Navigation, Pagination, A11y]);
   templateUrl: './product-links-carousel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [RxState],
+  standalone: true,
+  imports: [NgIf, SwiperModule, NgFor, AsyncPipe, ProductItemComponent, ProductContextDirective],
 })
 export class ProductLinksCarouselComponent {
   /**

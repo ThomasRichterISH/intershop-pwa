@@ -1,7 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
-import { MockComponent } from 'ng-mocks';
 import { anything, capture, instance, mock, verify, when } from 'ts-mockito';
 
 import { ProductContextFacade } from 'ish-core/facades/product-context.facade';
@@ -9,6 +7,8 @@ import { ProductContextFacade } from 'ish-core/facades/product-context.facade';
 import { CompareFacade } from '../../facades/compare.facade';
 
 import { ProductSendToCompareComponent } from './product-send-to-compare.component';
+import { IconModule } from 'ish-core/icon.module';
+import { RouterTestingModule } from '@angular/router/testing';
 
 describe('Product Send To Compare Component', () => {
   let component: ProductSendToCompareComponent;
@@ -23,8 +23,7 @@ describe('Product Send To Compare Component', () => {
     compareFacade = mock(CompareFacade);
 
     await TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot()],
-      declarations: [MockComponent(FaIconComponent), ProductSendToCompareComponent],
+      imports: [TranslateModule.forRoot(), ProductSendToCompareComponent, IconModule, RouterTestingModule],
       providers: [
         { provide: CompareFacade, useFactory: () => instance(compareFacade) },
         { provide: ProductContextFacade, useFactory: () => instance(context) },

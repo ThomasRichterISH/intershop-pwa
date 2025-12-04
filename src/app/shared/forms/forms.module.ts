@@ -22,8 +22,9 @@ const exportedComponents = [FormControlFeedbackComponent, ShowFormFeedbackDirect
     ReactiveFormsModule,
     RouterModule,
     TranslateModule,
+    FormControlFeedbackComponent,
+    ShowFormFeedbackDirective,
   ],
-  declarations: [...exportedComponents],
   exports: [...exportedComponents],
 })
 export class FormsSharedModule {}

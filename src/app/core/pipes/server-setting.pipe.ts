@@ -13,7 +13,7 @@ import { AppFacade } from 'ish-core/facades/app.facade';
  * @example
  * <example *ngIf="'services.ABC.runnable' | ishServerSetting"> ...</example>
  */
-@Pipe({ name: 'ishServerSetting', pure: false })
+@Pipe({ name: 'ishServerSetting', pure: false, standalone: true })
 export class ServerSettingPipe implements PipeTransform {
   private returnValue: unknown;
 
