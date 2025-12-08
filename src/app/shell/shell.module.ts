@@ -14,8 +14,8 @@ import { FeatureEventService } from 'ish-core/utils/feature-event/feature-event.
 import { ModuleLoaderService } from 'ish-core/utils/module-loader/module-loader.service';
 import { SearchBoxComponent } from 'ish-shared/components/search/search-box/search-box.component';
 
-import { LazyProductCompareStatusComponent } from '../extensions/compare/exports/lazy-product-compare-status/lazy-product-compare-status.component';
-import { LazyQuickorderLinkComponent } from '../extensions/quickorder/exports/lazy-quickorder-link/lazy-quickorder-link.component';
+import { CompareExportsModule } from '../extensions/compare/exports/compare-exports.module';
+import { QuickorderExportsModule } from '../extensions/quickorder/exports/quickorder-exports.module';
 import { SeoExportsModule } from '../extensions/seo/exports/seo-exports.module';
 import { StoreLocatorExportsModule } from '../extensions/store-locator/exports/store-locator-exports.module';
 import { TrackingExportsModule } from '../extensions/tracking/exports/tracking-exports.module';
@@ -43,41 +43,40 @@ const exportedComponents = [CookiesBannerComponent, FooterComponent, HeaderCompo
 @NgModule({
   imports: [
     AuthorizationToggleModule,
+    BackToTopComponent,
     CommonModule,
+    CompareExportsModule,
     DirectivesModule,
     FeatureToggleModule,
+    HeaderErrorComponent,
+    HeaderNavigationComponent,
     IconModule,
     NgbCollapseModule,
     NgbDropdownModule,
-    LazyProductCompareStatusComponent,
     NgbPopoverModule,
     PipesModule,
+    QuickorderExportsModule,
     RoleToggleModule,
     RouterModule,
     SearchBoxComponent,
     SeoExportsModule,
     StoreLocatorExportsModule,
+    SubCategoryNavigationComponent,
     TrackingExportsModule,
     TranslateModule,
-    WishlistsExportsModule,
-    LazyQuickorderLinkComponent,
-    HeaderNavigationComponent,
-    SubCategoryNavigationComponent,
-    LazyContentIncludeComponent,
-    HeaderErrorComponent,
     ...exportedComponents,
-    BackToTopComponent,
+    WishlistsExportsModule,
     CookiesBannerComponent,
     HeaderCheckoutComponent,
     HeaderDefaultComponent,
     HeaderSimpleComponent,
     LanguageSwitchComponent,
-    LazyMiniBasketContentComponent,
     LoginStatusComponent,
     MiniBasketComponent,
     UserInformationMobileComponent,
   ],
-  exports: [...exportedComponents],
+  declarations: [LazyContentIncludeComponent, LazyMiniBasketContentComponent],
+  exports: [...exportedComponents, LazyContentIncludeComponent, LazyMiniBasketContentComponent],
 })
 export class ShellModule {
   constructor(moduleLoader: ModuleLoaderService, featureEventNotifier: FeatureEventService, injector: Injector) {
