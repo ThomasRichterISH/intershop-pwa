@@ -45,25 +45,6 @@ interface ScriptLoaderOption {
  * - Support for script attributes (type, integrity, crossorigin, custom data attributes)
  * - Observable-based API for tracking load status
  * - Automatic detection of already-loaded scripts in the DOM
- *
- * The service maintains two caches:
- * - `loadedScripts`: Successfully loaded scripts that can be reused
- * - `loadingScripts`: Scripts currently being loaded to prevent duplicate requests
- *
- * @example
- * // Load a simple script
- * this.scriptLoader.load('https://example.com/sdk.js').subscribe(
- *   script => console.log('Script loaded:', script.src),
- *   error => console.error('Script loading failed:', error)
- * );
- *
- * @example
- * // Load a script with options
- * this.scriptLoader.load('https://example.com/sdk.js', {
- *   type: 'module',
- *   integrity: 'sha384-...',
- *   attributes: [{ name: 'data-namespace', value: 'mySDK' }]
- * }).subscribe();
  */
 @Injectable({ providedIn: 'root' })
 export class ScriptLoaderService {
@@ -86,37 +67,10 @@ export class ScriptLoaderService {
    * 2. Checks if the script is currently loading (returns in-progress observable)
    * 3. Checks if the script already exists in the DOM (marks as loaded immediately)
    * 4. Creates and appends a new script element to the document body
-   *
-   * The returned observable emits when the script successfully loads and completes,
-   * or errors if the script fails to load. Multiple subscriptions to the same script
-   * will share the same loading process (via shareReplay).
-   *
-   * @param url - The URL of the script to load
-   * @param options - Optional configuration for the script element
-   * @returns An observable that emits the loaded script metadata and completes, or errors on failure
-   *
-   * @example
-   * // Basic usage
-   * this.scriptLoaderService.load('https://cdn.example.com/library.js').subscribe({
-   *   next: script => console.log('Loaded:', script.src),
-   *   error: err => console.error('Failed to load script:', err)
-   * });
-   *
-   * @example
-   * // With options
-   * this.scriptLoaderService.load('https://cdn.example.com/sdk.js', {
-   *   type: 'module',
-   *   integrity: 'sha384-abc123...',
-   *   attributes: [
-   *     { name: 'data-namespace', value: 'mySDK' },
-   *     { name: 'data-client-id', value: 'client123' }
-   *   ]
-   * }).subscribe();
    */
   load(url: string, options?: ScriptLoaderOption): Observable<ScriptType> {
     // Create a cache key that includes options to handle different script configurations
     const cacheKey = this.createCacheKey(url, options);
-
     // Check if script is already loaded
     if (this.loadedScripts.has(cacheKey)) {
       return this.loadedScripts.get(cacheKey);
@@ -128,7 +82,7 @@ export class ScriptLoaderService {
     }
 
     // Check if script is already in the DOM
-    if (this.isScriptAlreadyLoaded(url)) {
+    if (this.isScriptAlreadyLoaded(url, options?.attributes?.find(attr => attr.name === 'data-namespace')?.value)) {
       const loadedScript$ = new Observable<ScriptType>(observer => {
         observer.next({ src: url, loaded: true });
         observer.complete();
@@ -141,7 +95,6 @@ export class ScriptLoaderService {
     // Create new loading observable
     const loading$ = new Observable<ScriptType>((observer: Observer<ScriptType>) => {
       const script: ScriptType = { src: url, loaded: false };
-
       // Load the script
       const scriptElement = this.renderer.createElement('script');
       scriptElement.src = url;
@@ -189,18 +142,6 @@ export class ScriptLoaderService {
     return loading$;
   }
 
-  /**
-   * Creates a unique cache key for a script based on its configuration options.
-   *
-   * The cache key is derived from the 'data-namespace' attribute if provided.
-   * This allows the same script URL to be loaded multiple times with different
-   * namespaces (e.g., multiple PayPal SDK instances with different client IDs).
-   * If no namespace is provided, a hash of the URL is used as the cache key.
-   *
-   * @param url - The URL of the script
-   * @param options - The script loader options
-   * @returns The cache key string (namespace or URL hash)
-   */
   private createCacheKey(url: string, options?: ScriptLoaderOption): string {
     // Use data-namespace attribute value as cache key
     const namespaceAttribute = options?.attributes?.find(attr => attr.name === 'data-namespace');
@@ -212,12 +153,6 @@ export class ScriptLoaderService {
     return this.simpleHash(url);
   }
 
-  /**
-   * Creates a simple hash from a string.
-   *
-   * @param str - The string to hash
-   * @returns A hash string
-   */
   private simpleHash(str: string): string {
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
@@ -230,9 +165,12 @@ export class ScriptLoaderService {
 
   private isScriptAlreadyLoaded(url: string, namespace?: string): boolean {
     if (namespace) {
+      // When namespace is provided, check only for namespace presence in DOM
+      // This prevents re-loading scripts with dynamic URLs (like PayPal with changing locale/currency)
       const scripts = this.document.querySelectorAll(`script[data-namespace="${namespace}"]`);
-      return Array.from(scripts).some(script => (script as HTMLScriptElement).src === url);
+      return scripts.length > 0;
     }
+    // For scripts without namespace, check by URL
     const scripts = this.document.querySelectorAll('script[src]');
     return Array.from(scripts).some(script => (script as HTMLScriptElement).src === url);
   }
