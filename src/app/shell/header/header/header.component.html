@@ -1,12 +1,12 @@
 <!-- using ngIf instead of ngSwitch to resolve an issue with hydration and duplicate headers for special logins -->
-<ng-container *ngIf="headerType$ | async as headerType; else defaultHeader">
-  <ish-header-simple *ngIf="headerType === 'simple'" />
-  <ish-header-error *ngIf="headerType === 'error'" />
-  <ish-header-checkout *ngIf="headerType === 'checkout'" />
-</ng-container>
-
-<ng-template #defaultHeader>
-  <ish-header-default [isSticky]="isSticky$ | async" [deviceType]="deviceType$ | async" [reset]="reset$ | async" />
-</ng-template>
+@if (headerType$ | async; as headerType) { @if (headerType === 'simple') {
+<ish-header-simple />
+} @if (headerType === 'error') {
+<ish-header-error />
+} @if (headerType === 'checkout') {
+<ish-header-checkout />
+} } @else {
+<ish-header-default [isSticky]="isSticky$ | async" [deviceType]="deviceType$ | async" [reset]="reset$ | async" />
+}
 
 <ish-back-to-top />

@@ -7,9 +7,12 @@
     [disabled]="displaySpinner()"
     data-testing-id="addOrderToOrderTemplateButton"
   >
-    <ng-container *ngIf="displaySpinner() !== true; else spinning">
-      {{ 'order_template.create.heading' | translate }}
-    </ng-container>
+    @if (displaySpinner() !== true) {
+    {{ 'order_template.create.heading' | translate }}
+    } @else {
+    <fa-icon [icon]="['fas', 'spinner']" [spin]="true" ngClass="pe-3" />
+    <span>{{ 'common.button.spinning.label' | translate }}</span>
+    }
     <!-- spinning animation after clicking button -->
     <ng-template #spinning>
       <fa-icon [icon]="['fas', 'spinner']" [spin]="true" ngClass="pe-3" />

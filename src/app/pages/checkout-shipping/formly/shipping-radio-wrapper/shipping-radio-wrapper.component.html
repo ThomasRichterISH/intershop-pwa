@@ -2,15 +2,11 @@
   <ng-template #fieldComponent />
   <label class="form-check-label" [for]="id" [ngClass]="props.labelClass">
     <ish-shipping-info [shippingMethodId]="props.value" />
-    <button
-      *ngIf="props.description"
-      type="button"
-      class="btn btn-link details-tooltip"
-      [ngbPopover]="ShippingMethodDescription"
-      placement="top"
-    >
+    @if (props.description) {
+    <button type="button" class="btn btn-link details-tooltip" [ngbPopover]="ShippingMethodDescription" placement="top">
       {{ 'checkout.detail.text' | translate }}<fa-icon [icon]="['fas', 'info-circle']" />
     </button>
+    }
   </label>
 </div>
 
