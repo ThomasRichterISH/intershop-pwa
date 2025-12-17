@@ -2,8 +2,8 @@
 user nginx;
 worker_processes {{ getenv "NGINX_WORKER_PROCESSES" "auto" }};
 
-error_log /var/log/nginx-error.log warn;
-error_log /dev/stdout;
+# Write errors to stderr only (no disk logging)
+error_log /dev/stderr warn;
 pid /var/run/nginx.pid;
 
 pcre_jit on;
@@ -20,39 +20,85 @@ env REDIS_URI;
 http {
     include /etc/nginx/mime.types;
     default_type application/octet-stream;
+
+    # ECS 8.11 compliant JSON log format
+    # Map event.outcome based on HTTP status code
+    map $status $event_outcome {
+        ~^[23]  success;
+        ~^[45]  failure;
+        default unknown;
+    }
+
     log_format json escape=json '{'
-                                  '"date_access": "$time_iso8601",'
-                                  '"http":'
-                                    '{'
-                                      '"ident": "$remote_user",'
-                                      '"status_code": $status,'
-                                      '"referer": "$http_referer",'
-                                      '"useragent": "$http_user_agent",'
-                                      '"x_forward_for": "$http_x_forwarded_for"'
-                                      '"method": "$request_method",'
-                                      '"request_time": $request_time,'
-                                      '"host": "$http_host",'
-                                      '"uri": "$uri",'
-                                      '"request_id": "$request_id",'
-                                      '"request_length": $request_length,'
-                                      '"request_method": "$request_method",'
-                                      '"protocol": "$server_protocol",'
-                                    '},'
-                                  '"network":'
-                                    '{'
-                                      '"bytes_written": $body_bytes_sent,'
-                                      '"remote_ip": "$remote_addr"'
-                                    '},'
-                                  '"upstream":'
-                                    '{'
-                                      '"address_list": "$upstream_addr",'
-                                      '"status_code": "$upstream_status",'
-                                      '"response_time": "$upstream_response_time",'
-                                      '"response_length": "$upstream_response_length",'
-                                      '"cache_status": "$cache_status"'
+                                  '"@timestamp":"$time_iso8601",'
+                                  '"ecs":{"version":"8.11"},'
+                                  '"event":{'
+                                    '"kind":"event",'
+                                    '"category":["web"],'
+                                    '"type":["access"],'
+                                    '"outcome":"$event_outcome",'
+                                    '"duration_seconds":$request_time'  # Non-ECS custom field: request duration in seconds (decimal) due to nginx $request_time limitations
+                                  '}'
+                                  ','
+                                  '"http":{'
+                                    '"request":{'
+                                      '"method":"$request_method",'
+                                      '"id":"$request_id",'
+                                      '"referrer":"$http_referer",'
+                                      '"bytes":$request_length'  # ECS http.request.bytes - may be 0 for requests with no body
                                     '}'
+                                    ','
+                                    '"response":{'
+                                      '"status_code":$status,'
+                                      '"bytes":$body_bytes_sent'
+                                    '}'
+                                    ','
+                                    '"version":"$server_protocol"'
+                                  '}'
+                                  ','
+                                  '"url":{'
+                                    '"original":"$request_uri",'
+                                    '"path":"$uri",'
+                                    '"domain":"$http_host"'
+                                  '}'
+                                  ','
+                                  '"user_agent":{'
+                                    '"original":"$http_user_agent"'
+                                  '}'
+                                  ','
+                                  '"client":{'
+                                    '"address":"$remote_addr",'
+                                    '"ip":"$remote_addr",'
+                                    '"user":{"name":"$remote_user"}'  # ECS client.user.name - escape=json handles special chars automatically
+                                  '}'
+                                  ','
+                                  '"server":{'
+                                    '"address":"$server_addr:$server_port",'
+                                    '"ip":"$server_addr",'
+                                    '"port":$server_port'
+                                  '}'
+                                  ','
+                                  '"network":{'
+                                    '"forwarded_ip":"$http_x_forwarded_for"'
+                                  '}'
+                                  ','
+                                  '"upstream":{'
+                                    '"address":"$upstream_addr",'  # NOTE: May contain comma-separated values with multiple upstreams or "-" when no upstream
+                                    '"status":"$upstream_status",'  # NOTE: May be "-" when no upstream
+                                    '"response_time":"$upstream_response_time",'  # NOTE: May be "-" when no upstream
+                                    '"response_length":"$upstream_response_length"'  # NOTE: May be "-" when no upstream
+                                  '}'
+                                  ','
+                                  '"cache":{'
+                                    '"status":"$cache_status"'  # NOTE: May be "-" when caching is not enabled
+                                  '}'
+                                  ','
+                                  '"service":{"name":"intershop-pwa-nginx"}'
+                                  ','
+                                  '"host":{"hostname":"$hostname"}'
                                 '}';
 
+    # Keep simple 'main' format for compatibility
     log_format main '$remote_addr - $remote_user [$time_local] "$request" '
                     '$status $body_bytes_sent "$http_referer" '
                     '"$http_user_agent" "$http_x_forwarded_for" '
