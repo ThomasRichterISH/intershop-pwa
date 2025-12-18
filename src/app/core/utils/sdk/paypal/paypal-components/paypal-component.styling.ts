@@ -42,3 +42,35 @@ export const PAYPAL_MESSAGE_STYLING = {
     },
   },
 };
+
+// Styling configuration for PayPal buttons.
+export const PAYPAL_BUTTON_STYLING = {
+  // PayPal express buttons on cart page.
+  cart: {
+    shape: 'sharp',
+    label: 'paypal',
+    height: 40,
+    tagline: false,
+  },
+  // PayPal checkout buttons on checkout (payment) page.
+  checkout: {
+    shape: 'sharp',
+    label: 'paypal',
+    height: 40,
+    tagline: false,
+  },
+};
+
+// General Styling configuration for PayPal card fields.
+export const PAYPAL_CART_FIELDS_STYLING = {
+  input: {
+    'font-size': '0.875rem',
+    'font-weight': '400',
+    'line-height': '1.5',
+    'font-family': 'inherit',
+    'border-radius': '0',
+    padding: '0.375rem 0.75rem',
+    color: 'inherit',
+  },
+  '.invalid': { color: 'inherit' },
+};
