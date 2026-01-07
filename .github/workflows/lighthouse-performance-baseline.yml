@@ -1,4 +1,4 @@
-name: LHCI Baseline
+name: Lighthouse Performance Baseline
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  lighthouse-baseline:
+  lighthouse-performance-baseline:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +58,7 @@ jobs:
           done
 
           echo "LHCI desktop"
-          npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
+          npx lhci autorun --config=.github/lighthouse/performance-desktop.lighthouserc.json
           echo "Desktop run completed. Checking directory structure:"
           ls -la .lighthouseci/ || echo "No .lighthouseci directory found"
 
@@ -70,7 +70,7 @@ jobs:
 
           echo "LHCI mobile"
           rm -rf .lighthouseci
-          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
+          npx lhci autorun --config=.github/lighthouse/performance-mobile.lighthouserc.json
           echo "Mobile run completed. Checking directory structure:"
           ls -la .lighthouseci/ || echo "No .lighthouseci directory found"
 
