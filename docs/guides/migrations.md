@@ -50,10 +50,12 @@ This table lists all variables that were removed and their replacements:
 
 With Intershop PWA 10.0.0, we updated the project to support Angular 17.
 The upgrade replaces Angular Universal with the new `@angular/ssr` package.
-In addition, several dependencies (including NgRx and `@ngx-translate`) have also been updated.
+In addition, the project migrated to the new Angular control flow syntax.
+Several dependencies (including NgRx and `@ngx-translate`) have also been updated.
 
 Key changes include:
 
+- Migrated from structural directives (`*ngIf`, `*ngFor`) to the new control flow syntax (`@if`, `@for`) for improved performance and readability. Use the [Angular migration control-flow schematic](https://angular.dev/reference/migrations/control-flow) `ng generate @angular/core:control-flow` to automate the migration process.
 - Updated the import for `glob` in scripts
 - Refactored test files to use `provideRouter()` instead of the deprecated `RouterTestingModule`
 - Moved `concatLatestFrom` imports from `@ngrx/effects` to `@ngrx/operators`
