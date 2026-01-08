@@ -11,7 +11,6 @@ import { IconModule } from 'ish-core/icon.module';
 import { PipesModule } from 'ish-core/pipes.module';
 import { RoleToggleModule } from 'ish-core/role-toggle.module';
 import { FeatureEventService } from 'ish-core/utils/feature-event/feature-event.service';
-import { ModuleLoaderService } from 'ish-core/utils/module-loader/module-loader.service';
 import { SearchBoxComponent } from 'ish-shared/components/search/search-box/search-box.component';
 
 import { CompareExportsModule } from '../extensions/compare/exports/compare-exports.module';
@@ -79,8 +78,7 @@ const exportedComponents = [CookiesBannerComponent, FooterComponent, HeaderCompo
   exports: [...exportedComponents, ShellLazyComponentsModule],
 })
 export class ShellModule {
-  constructor(moduleLoader: ModuleLoaderService, featureEventNotifier: FeatureEventService, injector: Injector) {
-    moduleLoader.init(injector);
+  constructor(featureEventNotifier: FeatureEventService, injector: Injector) {
     featureEventNotifier.setupAvailableResultListener(injector);
   }
 }
