@@ -1,3 +1,4 @@
+import { AsyncPipe, NgIf } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -9,6 +10,7 @@ import {
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, distinctUntilChanged, filter, map, of, switchMap, take } from 'rxjs';
 
 import { CheckoutFacade } from 'ish-core/facades/checkout.facade';
@@ -30,6 +32,8 @@ import { PAYPAL_MESSAGE_STYLING } from './payment-paypal-messages.component.styl
   selector: 'ish-payment-paypal-messages',
   templateUrl: './payment-paypal-messages.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: true,
+  imports: [NgIf, TranslateModule, AsyncPipe],
 })
 export class PaymentPaypalMessagesComponent implements OnInit, AfterViewInit, OnDestroy {
   /**

@@ -9,7 +9,6 @@ import { FormsSharedModule } from 'ish-shared/forms/forms.module';
 
 import { FormlyAddressExtensionFormComponent } from './components/formly-address-extension-form/formly-address-extension-form.component';
 import { FormlyAddressFormComponent } from './components/formly-address-form/formly-address-form.component';
-import { FormlyCustomerAddressFormComponent } from './components/formly-customer-address-form/formly-customer-address-form.component';
 import {
   ADDRESS_FORM_CONFIGURATION,
   AddressFormConfigurationProvider,
@@ -21,9 +20,17 @@ import { AddressFormGBConfiguration } from './configurations/gb/address-form-gb.
 import { AddressFormUSConfiguration } from './configurations/us/address-form-us.configuration';
 
 @NgModule({
-  imports: [CommonModule, DirectivesModule, FormlyModule, FormsSharedModule, ReactiveFormsModule, TranslateModule],
-  declarations: [FormlyAddressExtensionFormComponent, FormlyAddressFormComponent, FormlyCustomerAddressFormComponent],
-  exports: [FormlyAddressExtensionFormComponent, FormlyAddressFormComponent, FormlyCustomerAddressFormComponent],
+  imports: [
+    CommonModule,
+    DirectivesModule,
+    FormlyAddressFormComponent,
+    FormlyModule,
+    FormsSharedModule,
+    ReactiveFormsModule,
+    TranslateModule,
+  ],
+  declarations: [FormlyAddressExtensionFormComponent],
+  exports: [FormlyAddressExtensionFormComponent, FormlyAddressFormComponent],
   providers: [
     AddressFormConfigurationProvider,
     { provide: ADDRESS_FORM_CONFIGURATION, useClass: AddressFormDEConfiguration, multi: true },

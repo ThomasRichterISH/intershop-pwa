@@ -29,9 +29,9 @@ const categoryRouteFormat = /^\/(?!category|categoryref\/.*$)(.*?)-?ctg(.*)$/;
  */
 export function matchCategoryRoute(segments: UrlSegment[]): UrlMatchResult {
   // compatibility to old routes
-  if (segments && segments.length === 2 && (segments[0].path === 'category' || segments[0].path === 'categoryref')) {
-    return { consumed: [] };
-  }
+  // if (segments && segments.length === 2 && (segments[0].path === 'category' || segments[0].path === 'categoryref')) {
+  //   return null;
+  // }
 
   // generate complete url path
   const url = `/${segments.map(s => s.path).join('/')}`;
@@ -45,7 +45,7 @@ export function matchCategoryRoute(segments: UrlSegment[]): UrlMatchResult {
       posParams.categoryUniqueId = new UrlSegment(match[2], {});
     }
     return {
-      consumed: [],
+      consumed: segments,
       posParams,
     };
   }

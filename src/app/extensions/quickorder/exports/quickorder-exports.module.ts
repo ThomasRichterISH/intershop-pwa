@@ -7,7 +7,6 @@ import { LazyQuickorderLinkComponent } from './lazy-quickorder-link/lazy-quickor
 
 @NgModule({
   imports: [FeatureToggleModule],
-
   declarations: [LazyDirectOrderComponent, LazyQuickorderLinkComponent],
   exports: [LazyDirectOrderComponent, LazyQuickorderLinkComponent],
 })

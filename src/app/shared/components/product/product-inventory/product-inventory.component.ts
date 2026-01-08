@@ -1,4 +1,6 @@
+import { AsyncPipe, NgIf } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 
 import { ProductContextFacade } from 'ish-core/facades/product-context.facade';
@@ -7,6 +9,8 @@ import { ProductContextFacade } from 'ish-core/facades/product-context.facade';
   selector: 'ish-product-inventory',
   templateUrl: './product-inventory.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: true,
+  imports: [NgIf, AsyncPipe, TranslateModule],
 })
 export class ProductInventoryComponent implements OnInit {
   visible$: Observable<boolean>;

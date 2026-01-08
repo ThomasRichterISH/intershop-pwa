@@ -13,7 +13,7 @@ import { FeatureToggleService, FeatureToggleType } from 'ish-core/feature-toggle
  * @example
  * <ish-product-add-to-compare *ngIf="'compare' | ishFeature"> ...</ish-product-add-to-compare>
  */
-@Pipe({ name: 'ishFeature', pure: false })
+@Pipe({ name: 'ishFeature', pure: false, standalone: true })
 export class FeatureTogglePipe implements PipeTransform {
   private enabled: boolean;
   private destroyRef = inject(DestroyRef);

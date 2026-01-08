@@ -20,14 +20,13 @@ const ratingFormlyConfig: ConfigOption = {
 };
 
 @NgModule({
-  imports: [FormlyModule.forChild(ratingFormlyConfig), SharedModule],
-  declarations: [
+  imports: [
+    FormlyModule.forChild(ratingFormlyConfig),
     ProductRatingComponent,
     ProductRatingStarComponent,
-    ProductReviewCreateDialogComponent,
-    ProductReviewsComponent,
-    RatingStarsFieldComponent,
+    SharedModule,
   ],
+  declarations: [ProductReviewCreateDialogComponent, ProductReviewsComponent, RatingStarsFieldComponent],
   exports: [ProductRatingComponent, ProductReviewsComponent, SharedModule],
 })
 export class RatingModule {}

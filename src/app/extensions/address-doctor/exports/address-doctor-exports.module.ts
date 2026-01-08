@@ -9,6 +9,7 @@ import { LazyAddressDoctorComponent } from './lazy-address-doctor/lazy-address-d
 
 @NgModule({
   imports: [CommonModule, FeatureToggleModule, TranslateModule],
+  declarations: [LazyAddressDoctorComponent],
   providers: [
     {
       provide: LAZY_FEATURE_MODULE,
@@ -19,7 +20,6 @@ import { LazyAddressDoctorComponent } from './lazy-address-doctor/lazy-address-d
       multi: true,
     },
   ],
-  declarations: [LazyAddressDoctorComponent],
   exports: [LazyAddressDoctorComponent],
 })
 export class AddressDoctorExportsModule {}

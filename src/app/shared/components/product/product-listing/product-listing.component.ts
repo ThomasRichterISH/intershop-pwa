@@ -1,6 +1,8 @@
+import { AsyncPipe, NgIf, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, Input, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { InfiniteScrollModule } from 'ngx-infinite-scroll';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { concatMap, map, take, withLatestFrom } from 'rxjs/operators';
 
@@ -8,6 +10,10 @@ import { ShoppingFacade } from 'ish-core/facades/shopping.facade';
 import { ProductListingID, ProductListingView } from 'ish-core/models/product-listing/product-listing.model';
 import { ViewType } from 'ish-core/models/viewtype/viewtype.types';
 import { whenFalsy, whenTruthy } from 'ish-core/utils/operators';
+import { LoadingComponent } from 'ish-shared/components/common/loading/loading.component';
+import { ProductListPagingComponent } from 'ish-shared/components/product/product-list-paging/product-list-paging.component';
+import { ProductListToolbarComponent } from 'ish-shared/components/product/product-list-toolbar/product-list-toolbar.component';
+import { ProductListComponent } from 'ish-shared/components/product/product-list/product-list.component';
 
 @Component({
   selector: 'ish-product-listing',
@@ -15,6 +21,18 @@ import { whenFalsy, whenTruthy } from 'ish-core/utils/operators';
   changeDetection: ChangeDetectionStrategy.OnPush,
   // merged query parameters for product detail links are needed to apply previously selected filter options for variation masters too
   providers: [{ provide: 'PRODUCT_QUERY_PARAMS_HANDLING', useValue: 'merge' }],
+  standalone: true,
+  imports: [
+    ProductListComponent,
+    NgIf,
+    AsyncPipe,
+    NgTemplateOutlet,
+    LoadingComponent,
+    ProductListToolbarComponent,
+    ProductListPagingComponent,
+    ProductListComponent,
+    InfiniteScrollModule,
+  ],
 })
 export class ProductListingComponent implements OnInit {
   @Input() categoryId: string;

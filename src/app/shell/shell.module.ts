@@ -11,7 +11,6 @@ import { IconModule } from 'ish-core/icon.module';
 import { PipesModule } from 'ish-core/pipes.module';
 import { RoleToggleModule } from 'ish-core/role-toggle.module';
 import { FeatureEventService } from 'ish-core/utils/feature-event/feature-event.service';
-import { ModuleLoaderService } from 'ish-core/utils/module-loader/module-loader.service';
 import { SearchBoxComponent } from 'ish-shared/components/search/search-box/search-box.component';
 
 import { CompareExportsModule } from '../extensions/compare/exports/compare-exports.module';
@@ -35,19 +34,30 @@ import { LoginStatusComponent } from './header/login-status/login-status.compone
 import { MiniBasketComponent } from './header/mini-basket/mini-basket.component';
 import { SubCategoryNavigationComponent } from './header/sub-category-navigation/sub-category-navigation.component';
 import { UserInformationMobileComponent } from './header/user-information-mobile/user-information-mobile.component';
-import { LazyContentIncludeComponent } from './shared/lazy-content-include/lazy-content-include.component';
-import { LazyMiniBasketContentComponent } from './shared/lazy-mini-basket-content/lazy-mini-basket-content.component';
+import { ShellLazyComponentsModule } from './shared/shell-lazy-components.module';
 
 const exportedComponents = [CookiesBannerComponent, FooterComponent, HeaderComponent];
 
 @NgModule({
   imports: [
     AuthorizationToggleModule,
+    BackToTopComponent,
     CommonModule,
     CompareExportsModule,
+    CookiesBannerComponent,
     DirectivesModule,
     FeatureToggleModule,
+    FooterComponent,
+    HeaderCheckoutComponent,
+    HeaderComponent,
+    HeaderDefaultComponent,
+    HeaderErrorComponent,
+    HeaderNavigationComponent,
+    HeaderSimpleComponent,
     IconModule,
+    LanguageSwitchComponent,
+    LoginStatusComponent,
+    MiniBasketComponent,
     NgbCollapseModule,
     NgbDropdownModule,
     NgbPopoverModule,
@@ -57,33 +67,18 @@ const exportedComponents = [CookiesBannerComponent, FooterComponent, HeaderCompo
     RouterModule,
     SearchBoxComponent,
     SeoExportsModule,
+    ShellLazyComponentsModule,
     StoreLocatorExportsModule,
+    SubCategoryNavigationComponent,
     TrackingExportsModule,
     TranslateModule,
+    UserInformationMobileComponent,
     WishlistsExportsModule,
   ],
-  declarations: [
-    ...exportedComponents,
-    BackToTopComponent,
-    CookiesBannerComponent,
-    HeaderCheckoutComponent,
-    HeaderDefaultComponent,
-    HeaderErrorComponent,
-    HeaderNavigationComponent,
-    HeaderSimpleComponent,
-    LanguageSwitchComponent,
-    LazyContentIncludeComponent,
-    LazyMiniBasketContentComponent,
-    LoginStatusComponent,
-    MiniBasketComponent,
-    SubCategoryNavigationComponent,
-    UserInformationMobileComponent,
-  ],
-  exports: [...exportedComponents],
+  exports: [...exportedComponents, ShellLazyComponentsModule],
 })
 export class ShellModule {
-  constructor(moduleLoader: ModuleLoaderService, featureEventNotifier: FeatureEventService, injector: Injector) {
-    moduleLoader.init(injector);
+  constructor(featureEventNotifier: FeatureEventService, injector: Injector) {
     featureEventNotifier.setupAvailableResultListener(injector);
   }
 }

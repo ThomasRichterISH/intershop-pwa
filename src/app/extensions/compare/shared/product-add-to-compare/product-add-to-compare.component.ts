@@ -1,7 +1,11 @@
+import { AsyncPipe, NgClass, NgIf } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input, OnInit } from '@angular/core';
+import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
+import { TranslateModule } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 
 import { ProductContextFacade } from 'ish-core/facades/product-context.facade';
+import { FeatureTogglePipe } from 'ish-core/pipes/feature-toggle.pipe';
 import { GenerateLazyComponent } from 'ish-core/utils/module-loader/generate-lazy-component.decorator';
 
 import { CompareFacade } from '../../facades/compare.facade';
@@ -13,6 +17,8 @@ import { CompareFacade } from '../../facades/compare.facade';
   selector: 'ish-product-add-to-compare',
   templateUrl: './product-add-to-compare.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: true,
+  imports: [NgIf, NgClass, FontAwesomeModule, AsyncPipe, TranslateModule, FeatureTogglePipe],
 })
 @GenerateLazyComponent()
 export class ProductAddToCompareComponent implements OnInit {

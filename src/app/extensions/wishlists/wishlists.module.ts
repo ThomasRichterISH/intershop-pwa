@@ -12,11 +12,8 @@ import { WishlistWidgetComponent } from './shared/wishlist-widget/wishlist-widge
 import { WishlistsLinkComponent } from './shared/wishlists-link/wishlists-link.component';
 
 @NgModule({
-  imports: [SharedModule],
+  imports: [ProductAddToWishlistComponent, SelectWishlistFormComponent, SelectWishlistModalComponent, SharedModule],
   declarations: [
-    ProductAddToWishlistComponent,
-    SelectWishlistFormComponent,
-    SelectWishlistModalComponent,
     WishlistLineItemComponent,
     WishlistPreferencesDialogComponent,
     WishlistSharingDialogComponent,
