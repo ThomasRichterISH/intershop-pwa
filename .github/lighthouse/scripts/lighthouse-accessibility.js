@@ -259,30 +259,30 @@ function checkAllScores(deskCurr, mobCurr, desktopThresholds, mobileThresholds) 
   const args = parseArgs(process.argv.slice(2));
 
   const paths = {
-    currentDesktop: args['current-desktop'] || 'current-desktop',
-    currentMobile: args['current-mobile'] || 'current-mobile',
+    desktop: args['desktop'] || 'desktop',
+    mobile: args['mobile'] || 'mobile',
     out: args.out || 'lighthouse-accessibility-comparison.md',
     desktopConfig:
-      args['desktop-config'] || path.join(__dirname, '../../lighthouse/accessibility-desktop.lighthouserc.json'),
+      args['desktop-config'] || path.join(__dirname, '../configurations/accessibility-desktop.lighthouserc.json'),
     mobileConfig:
-      args['mobile-config'] || path.join(__dirname, '../../lighthouse/accessibility-mobile.lighthouserc.json'),
+      args['mobile-config'] || path.join(__dirname, '../configurations/accessibility-mobile.lighthouserc.json'),
   };
   const aggregate = args.aggregate || 'median';
 
   const desktopThresholds = loadThresholdsFromConfig(paths.desktopConfig);
   const mobileThresholds = loadThresholdsFromConfig(paths.mobileConfig);
-  const perUrlCurrentDesktop = collectScoresPerUrl(paths.currentDesktop, aggregate);
-  const perUrlCurrentMobile = collectScoresPerUrl(paths.currentMobile, aggregate);
+  const perUrlDesktop = collectScoresPerUrl(paths.desktop, aggregate);
+  const perUrlMobile = collectScoresPerUrl(paths.mobile, aggregate);
 
   const hasPerUrl = arr => Array.isArray(arr) && arr.length > 0;
 
   let body = '## Lighthouse Accessibility Results\n\n';
 
-  if (hasPerUrl(perUrlCurrentDesktop) || hasPerUrl(perUrlCurrentMobile)) {
+  if (hasPerUrl(perUrlDesktop) || hasPerUrl(perUrlMobile)) {
     body += renderAccessibilityTable(
       'Accessibility Scores',
-      perUrlCurrentDesktop,
-      perUrlCurrentMobile,
+      perUrlDesktop,
+      perUrlMobile,
       desktopThresholds,
       mobileThresholds,
       { ...desktopThresholds.pageNames, ...mobileThresholds.pageNames }
@@ -299,7 +299,7 @@ function checkAllScores(deskCurr, mobCurr, desktopThresholds, mobileThresholds) 
   console.log(body);
 
   // Check if all pages passed their thresholds and exit with appropriate code
-  const allPass = checkAllScores(perUrlCurrentDesktop, perUrlCurrentMobile, desktopThresholds, mobileThresholds);
+  const allPass = checkAllScores(perUrlDesktop, perUrlMobile, desktopThresholds, mobileThresholds);
 
   if (!allPass) {
     console.error('\n❌ ACCESSIBILITY CHECK FAILED: Some pages scored below their required thresholds');
