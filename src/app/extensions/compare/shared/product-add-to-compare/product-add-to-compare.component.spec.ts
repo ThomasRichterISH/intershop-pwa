@@ -26,10 +26,10 @@ describe('Product Add To Compare Component', () => {
 
     await TestBed.configureTestingModule({
       imports: [
-        TranslateModule.forRoot(),
         FeatureToggleModule.forTesting('compare' as FeatureToggleType),
         IconModule,
         ProductAddToCompareComponent,
+        TranslateModule.forRoot(),
       ],
       providers: [
         { provide: CompareFacade, useFactory: () => instance(compareFacade) },
