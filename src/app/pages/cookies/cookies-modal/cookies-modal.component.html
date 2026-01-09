@@ -6,7 +6,8 @@
 
   <!-- $any is used here to suppress strict template type checking errors related to the keyvalue pipe -->
   <div class="modal-body">
-    <div *ngFor="let option of cookieConsentOptions?.options | keyvalue : unsorted" class="cookie-option">
+    @for (option of cookieConsentOptions?.options | keyvalue : unsorted; track option) {
+    <div class="cookie-option">
       <label class="mb-2">
         <input
           type="checkbox"
@@ -19,6 +20,7 @@
       </label>
       <p>{{ $any(option.value).description | translate }}</p>
     </div>
+    }
   </div>
 
   <div class="modal-footer">
