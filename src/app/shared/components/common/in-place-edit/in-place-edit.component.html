@@ -41,30 +41,3 @@
   </button>
 </div>
 }
-
-<ng-template #edit>
-  <div class="d-flex flex-row align-items-baseline">
-    <ng-content select="[editModeForm]" />
-    <button
-      type="button"
-      class="btn btn-link"
-      [ngClass]="buttonClass"
-      [title]="'inplace_edit.save' | translate"
-      (click)="confirm()"
-      data-testing-id="confirm"
-      [disabled]="confirmDisabled"
-    >
-      <fa-icon [icon]="['fas', 'check']" />
-    </button>
-    <button
-      type="button"
-      class="btn btn-link"
-      [ngClass]="buttonClass"
-      [title]="'inplace_edit.cancel' | translate"
-      (click)="cancel()"
-      data-testing-id="cancel"
-    >
-      <fa-icon [icon]="['fas', 'times']" />
-    </button>
-  </div>
-</ng-template>

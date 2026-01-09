@@ -21,6 +21,7 @@
   </div>
 </div>
 } @else {
+<!-- mobile/tablet: display a list of color codes or swatch images with labels -->
 <div class="mobile-variation-select">
   @for (option of group.options; track option) {
   <div class="mobile-variation-option">
@@ -31,19 +32,6 @@
   }
 </div>
 }
-
-<!-- mobile/tablet: display a list of color codes or swatch images with labels -->
-<ng-template #mobile>
-  <div class="mobile-variation-select">
-    @for (option of group.options; track option) {
-    <div class="mobile-variation-option">
-      <button type="button" class="btn btn-link btn-link-action" (click)="optionChange(group.id, option.value)">
-        <ng-container *ngTemplateOutlet="optionTemplate; context: { group, option }" />
-      </button>
-    </div>
-    }
-  </div>
-</ng-template>
 
 <!-- reusable template to render the individual options as color code or image swatch with label -->
 <ng-template #optionTemplate let-group="group" let-option="option">

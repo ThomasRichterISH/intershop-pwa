@@ -130,7 +130,7 @@
   </table>
 
   } @else {
-
+  <!-- Empty List -->
   <p data-testing-id="emptyList">
     {{
       !filtersActive
@@ -150,20 +150,7 @@
       />
     </div>
   </div>
-  } }
-
-  <!-- Empty List -->
-  <ng-template #emptyList>
-    <p data-testing-id="emptyList">
-      {{
-        !filtersActive
-          ? ('account.costcenter.list.noitems' | translate)
-          : ('account.costcenter.filter.no_results_found_message' | translate)
-      }}
-    </p>
-  </ng-template>
-
-  } @if (costCentersLoading$ | async) {
+  } } } @if (costCentersLoading$ | async) {
   <ish-loading />
   }
 </div>

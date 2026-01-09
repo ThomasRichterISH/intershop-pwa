@@ -7,40 +7,7 @@
   <ng-container *ngTemplateOutlet="imageEnhanced" />
 </a>
 } } @else {
-<div class="enhanced-image-container" [ngClass]="pagelet.stringParam('CSSClass')">
-  <picture class="enhanced-image">
-    @if (pagelet.hasParam('ImageXS')) {
-    <source [srcset]="pagelet.stringParam('ImageXS')" media="(max-width: 767px)" />
-    } @if (pagelet.hasParam('ImageSM')) {
-    <source [srcset]="pagelet.stringParam('ImageSM')" media="(max-width: 991px)" />
-    } @if (pagelet.hasParam('ImageMD')) {
-    <source [srcset]="pagelet.stringParam('ImageMD')" media="(max-width: 1199px)" />
-    }
-    <img
-      [attr.loading]="loading"
-      [src]="pagelet.stringParam('Image')"
-      [alt]="pagelet.stringParam('AlternateText') || ('image.alt_text.default' | translate)"
-      class="enhanced-image"
-    />
-  </picture>
-  <div class="enhanced-image-text">
-    @if (pagelet.hasParam('Heading1')) {
-    <h1>{{ pagelet.stringParam('Heading1') }}</h1>
-    } @if (pagelet.hasParam('Heading2')) {
-    <h2>{{ pagelet.stringParam('Heading2') }}</h2>
-    } @if (pagelet.hasParam('Description')) {
-    <div class="d-none d-sm-inline" [ishServerHtml]="pagelet.stringParam('Description')"></div>
-    } @if (pagelet.hasParam('Link') && pagelet.hasParam('LinkText')) {
-    <a
-      [routerLink]="routerLink(pagelet, 'Link')"
-      [attr.title]="pagelet.stringParam('LinkTitle')"
-      class="btn btn-lg btn-primary"
-    >
-      {{ pagelet.stringParam('LinkText') }}
-    </a>
-    }
-  </div>
-</div>
+<ng-container *ngTemplateOutlet="imageEnhanced" />
 }
 
 <ng-template #imageEnhanced>

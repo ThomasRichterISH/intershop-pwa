@@ -13,12 +13,3 @@
   <span class="required">*</span>{{ 'account.required_field.message' | translate }}
 </p>
 } }
-<ng-template #h2>
-  <h2>{{ props.heading | translate }}</h2>
-  <p>{{ props.subheading | translate }}</p>
-  @if (showRequiredInfo) {
-  <p class="indicates-required" aria-hidden="true">
-    <span class="required">*</span>{{ 'account.required_field.message' | translate }}
-  </p>
-  }
-</ng-template>

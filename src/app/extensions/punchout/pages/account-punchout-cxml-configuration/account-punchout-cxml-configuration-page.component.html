@@ -7,10 +7,6 @@
 </ng-container>
 } } @else {
 <p>{{ 'account.punchout.cxml.configuration.no_configuration' | translate }}</p>
-}
-<ng-template #noConfiguration>
-  <p>{{ 'account.punchout.cxml.configuration.no_configuration' | translate }}</p>
-</ng-template>
-} @if (loading$ | async) {
+} } @if (loading$ | async) {
 <ish-loading />
 }

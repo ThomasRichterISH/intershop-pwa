@@ -21,12 +21,7 @@
   } @else {
   <!-- eslint-disable-next-line @angular-eslint/template/elements-content -->
   <h3 [ishServerHtml]="promotion.title"></h3>
-  }
-  <ng-template #title>
-    <!-- eslint-disable-next-line @angular-eslint/template/elements-content -->
-    <h3 [ishServerHtml]="promotion.title"></h3>
-  </ng-template>
-  @if (promotion.ruleDescription) {
+  } @if (promotion.ruleDescription) {
   <p [ishServerHtml]="promotion.ruleDescription"></p>
   } @if (promotion.legalContentMessage) {
   <p class="text-body-secondary" [ishServerHtml]="promotion.legalContentMessage"></p>

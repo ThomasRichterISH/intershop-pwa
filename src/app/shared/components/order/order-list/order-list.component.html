@@ -92,13 +92,7 @@
   </table>
   } @else {
   <p data-testing-id="emptyList">{{ noOrdersMessageKey | translate }}</p>
-  }
-
-  <ng-template #emptyList>
-    <p data-testing-id="emptyList">{{ noOrdersMessageKey | translate }}</p>
-  </ng-template>
-
-  @if (loading) {
+  } @if (loading) {
   <ish-loading />
   }
 </div>

@@ -1,9 +1,7 @@
 @if (standalone) {
 <div class="loading-wrapper">
-  <ng-container *ngTemplateOutlet="loading" />
+  <div class="loading"></div>
 </div>
 } @else {
 <div class="loading"></div>
 }
-
-<ng-template #loading> <div class="loading"></div> </ng-template>

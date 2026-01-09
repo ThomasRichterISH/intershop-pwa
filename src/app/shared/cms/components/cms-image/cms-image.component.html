@@ -7,13 +7,7 @@
   <ng-container *ngTemplateOutlet="image" />
 </a>
 } } @else {
-<div [ngClass]="pagelet.stringParam('CSSClass')">
-  <img
-    loading="lazy"
-    [src]="pagelet.stringParam('Image')"
-    [alt]="pagelet.stringParam('AlternateText') || ('image.alt_text.default' | translate)"
-  />
-</div>
+<ng-container *ngTemplateOutlet="image" />
 }
 
 <ng-template #image>

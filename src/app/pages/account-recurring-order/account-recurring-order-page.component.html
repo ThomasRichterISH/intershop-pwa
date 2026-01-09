@@ -98,15 +98,6 @@
             ariaLabel="{{ 'account.recurring_order.details.switch.aria_label' | translate }}"
           />
           }
-          <ng-template #switch>
-            <ish-switch
-              [active]="recurringOrder.active"
-              [labelActive]="'account.recurring_order.details.active.text' | translate"
-              [labelInactive]="'account.recurring_order.details.inactive.text' | translate"
-              (toggleSwitch)="switchActiveStatus($event)"
-              ariaLabel="{{ 'account.recurring_order.details.switch.aria_label' | translate }}"
-            />
-          </ng-template>
         </dd>
       </dl>
     </div>
