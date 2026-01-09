@@ -1,0 +1,118 @@
+name: Lighthouse Accessibility
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize]
+    # paths:
+    #   - 'src/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  lighthouse-accessibility:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.17.1
+          cache: npm
+
+      - name: Setup Chrome
+        uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build PWA
+        run: npm run build
+
+      - name: Start PWA
+        run: npm run serve &
+
+      # Run Lighthouse accessibility audits
+      # continue-on-error ensures workflow continues even if Lighthouse encounters errors (e.g., page load failures)
+      # This allows us to get partial results and generate reports even when some URLs fail
+      - name: Run Lighthouse CI accessibility audits (desktop + mobile)
+        id: run-lighthouse
+        continue-on-error: true
+        env:
+          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LHCI_BASE_ORIGIN: http://localhost:4200
+          LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          npx lhci autorun --config=.github/lighthouse/configurations/accessibility-desktop.lighthouserc.json || true
+          mkdir -p accessibility-desktop && cp -r .lighthouseci/* accessibility-desktop || true
+          rm -rf .lighthouseci
+          npx lhci autorun --config=.github/lighthouse/configurations/accessibility-mobile.lighthouserc.json || true
+          mkdir -p accessibility-mobile && cp -r .lighthouseci/* accessibility-mobile || true
+
+      # Generate markdown report with accessibility results
+      # continue-on-error allows script to exit with code 1 (threshold failures) without stopping workflow
+      # This ensures the markdown file is always generated for PR comments, even when scores are below thresholds
+      # The workflow will fail at the end based on the script's exit code (checked via step outcome)
+      - name: Generate accessibility results markdown
+        if: always()
+        id: generate-results
+        continue-on-error: true
+        run: |
+          node .github/lighthouse/scripts/lighthouse-accessibility.js \
+            --desktop accessibility-desktop \
+            --mobile accessibility-mobile \
+            --out lighthouse-accessibility-comparison.md
+
+      - name: Check if accessibility check passed
+        if: always()
+        id: check-results
+        run: |
+          if [ "${{ steps.generate-results.outcome }}" == "failure" ]; then
+            echo "result=failed" >> $GITHUB_OUTPUT
+          else
+            echo "result=passed" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Upload accessibility Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accessibility-lighthouse-reports
+          path: |
+            accessibility-desktop/
+            accessibility-mobile/
+          if-no-files-found: warn
+
+      - name: Find pull request (if the workflow was triggered from a branch context)
+        if: github.event.pull_request.number == ''
+        uses: juliangruber/find-pull-request-action@v1
+        id: find-pull-request
+        with:
+          branch: ${{ github.ref_name }}
+
+      - name: Comment accessibility results on pull request
+        if: github.event.pull_request.number != '' || steps.find-pull-request.outputs.number != ''
+        uses: peter-evans/create-or-update-comment@v5
+        with:
+          issue-number: ${{ github.event.pull_request.number || steps.find-pull-request.outputs.number }}
+          body-file: lighthouse-accessibility-comparison.md
+
+      - name: Fail if accessibility scores below thresholds
+        if: steps.check-results.outputs.result == 'failed'
+        run: |
+          echo "❌ Accessibility check failed: One or more pages scored below their required thresholds"
+          exit 1
