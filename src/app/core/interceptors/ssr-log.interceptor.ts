@@ -76,7 +76,7 @@ export class SSRLogInterceptor implements HttpInterceptor {
         category: ['web'],
         type: ['access'],
         outcome: this.getEventOutcome(statusCode),
-        duration_ms: parseFloat(duration),
+        duration: parseFloat(duration) * 1_000_000, // Convert ms to nanoseconds
       },
       http: {
         request: {

@@ -1,4 +1,4 @@
-/* eslint-disable no-console, no-restricted-imports, complexity, @typescript-eslint/no-var-requires, ish-custom-rules/no-var-before-return, unicorn/no-null */
+/* eslint-disable no-console, no-restricted-imports, complexity, @typescript-eslint/no-var-requires, @typescript-eslint/no-explicit-any, ish-custom-rules/no-var-before-return, unicorn/no-null */
 import { CommonEngine } from '@angular/ssr';
 import * as express from 'express';
 import * as proxy from 'express-http-proxy';
@@ -29,32 +29,53 @@ import {
 } from './src/main.server';
 import { getDeployURLFromEnv, setDeployUrlInFile } from './src/ssr/deploy-url';
 
+// =============================================================================
+// ECS LOGGING CONFIGURATION
+// =============================================================================
+
 // ECS (Elastic Common Schema) version
 const ECS_VERSION = '8.11';
+
+// Service identification - consistent across all logs
+const SERVICE_NAME = process.env.PM2_APP_NAME || process.env.name || 'intershop-pwa';
+
+const SERVICE_VERSION = pkg.version || 'unknown';
+
+const SERVICE_NODE_NAME = process.env.PM2_INSTANCE_ID || '0';
 
 // Check for explicit JSON format request
 const useJsonFormat = /on|1|true|yes/.test(process.env.LOGFORMAT?.toLowerCase());
 
-// Configure formatters based on desired output format
-const loggerOptions: pino.LoggerOptions = {
-  formatters: useJsonFormat
-    ? {
-        // ECS formatters (JSON)
+// Check LOGGING environment variable at module load time
+const loggingEnabled = /on|1|true|yes/.test(process.env.LOGGING?.toLowerCase());
+
+// =============================================================================
+// LOGGER OPTIONS - Single source of truth for ECS fields
+// =============================================================================
+
+const loggerOptions: pino.LoggerOptions = useJsonFormat
+  ? {
+      // ECS-compliant base fields - nested objects for proper structure
+      base: {
+        ecs: { version: ECS_VERSION },
+        service: {
+          name: SERVICE_NAME,
+          version: SERVICE_VERSION,
+          node: { name: SERVICE_NODE_NAME },
+        },
+        process: { pid: process.pid },
+      },
+      // Custom timestamp in ECS format
+      timestamp: () => `,"@timestamp":"${new Date().toISOString()}"`,
+      // Message key for ECS
+      messageKey: 'message',
+      // Format log level as ECS expects
+      formatters: {
         level(label: string) {
-          return {
-            level: label,
-            'log.level': label,
-          };
+          return { log: { level: label } };
         },
         log(object: Record<string, unknown>) {
-          const ecsObject: Record<string, unknown> = {
-            '@timestamp': new Date().toISOString(),
-            'ecs.version': ECS_VERSION,
-            'service.name': 'intershop-pwa',
-            'service.version': pkg.version || 'unknown',
-            'process.pid': process.pid,
-            'process.title': process.env.name || 'pwa', // process.env.name is set by PM2 in production
-          };
+          const ecsObject: Record<string, unknown> = {};
 
           // Early return for empty objects
           if (!object || Object.keys(object).length === 0) {
@@ -68,24 +89,32 @@ const loggerOptions: pino.LoggerOptions = {
             }
           });
 
+          // Add ECS web fields for HTTP requests
+          if (object.req && typeof object.req === 'object' && (object.req as any).method) {
+            // ECS fields are already added by pinoHttp customProps for HTTP logs
+            // Do not add them again here to avoid duplication
+          }
+
           return ecsObject;
         },
-      }
-    : {
-        // Simple plain text formatters
-        level: (label: string) => ({ level: label }),
-        log: (object: Record<string, unknown>) => object,
       },
-  timestamp: false, // Disable Pino's default timestamp since we add it in the formatter
-  messageKey: 'message',
-  base: useJsonFormat ? {} : { name: 'intershop-pwa' },
-};
+    }
+  : {
+      // Plain text mode - minimal formatting
+      base: { name: 'intershop-pwa' },
+      timestamp: pino.stdTimeFunctions.isoTime,
+      messageKey: 'message',
+      formatters: {
+        level: (label: string) => ({ level: label }),
+      },
+    };
 
-// Initialize logger with error handling
-// Check LOGGING environment variable at module load time
-const loggingEnabled = /on|1|true|yes/.test(process.env.LOGGING?.toLowerCase());
+// =============================================================================
+// LOGGER INITIALIZATION
+// =============================================================================
 
-// Define logger types for type safety
+type AppLogger = Logger | ConsoleLogger | NoOpLogger;
+
 type ConsoleLogger = {
   info(first: unknown, ...rest: unknown[]): void;
   warn(first: unknown, ...rest: unknown[]): void;
@@ -106,103 +135,32 @@ type NoOpLogger = {
   child(bindings?: unknown): AppLogger;
 };
 
-type AppLogger = Logger | ConsoleLogger | NoOpLogger;
-
-let logger: AppLogger;
-
 // Wrapper to convert structured logging to plain text when using console
 const createConsoleWrapper = (consoleLogger: typeof console): ConsoleLogger => {
-  // eslint-disable-next-line ish-custom-rules/no-object-literal-type-assertion
   const wrapper = {} as ConsoleLogger;
-  wrapper.info = (first: unknown, ...rest: unknown[]) => {
-    if (typeof first === 'object' && first !== null && rest.length > 0) {
-      // Structured logging: skip the object and log only the message
-      consoleLogger.info(...rest);
-    } else {
-      consoleLogger.info(first, ...rest);
-    }
-  };
-  wrapper.warn = (first: unknown, ...rest: unknown[]) => {
-    if (typeof first === 'object' && first !== null && rest.length > 0) {
-      consoleLogger.warn(...rest);
-    } else {
-      consoleLogger.warn(first, ...rest);
-    }
-  };
-  wrapper.error = (first: unknown, ...rest: unknown[]) => {
-    if (typeof first === 'object' && first !== null && rest.length > 0) {
-      consoleLogger.error(...rest);
-    } else {
-      consoleLogger.error(first, ...rest);
-    }
-  };
-  wrapper.debug = (first: unknown, ...rest: unknown[]) => {
-    if (typeof first === 'object' && first !== null && rest.length > 0) {
-      consoleLogger.debug(...rest);
-    } else {
-      consoleLogger.debug(first, ...rest);
-    }
-  };
-  wrapper.trace = (first: unknown, ...rest: unknown[]) => {
-    if (typeof first === 'object' && first !== null && rest.length > 0) {
-      consoleLogger.trace(...rest);
-    } else {
-      consoleLogger.trace(first, ...rest);
-    }
-  };
-  wrapper.fatal = (first: unknown, ...rest: unknown[]) => {
-    if (typeof first === 'object' && first !== null && rest.length > 0) {
-      // Forward fatal to error since console doesn't have fatal
-      consoleLogger.error(...rest);
-    } else {
-      consoleLogger.error(first, ...rest);
-    }
-  };
-  // Provide a no-op child logger to match Pino's logger interface in plain text mode
-  wrapper.child = (_bindings?: unknown) => wrapper;
+
+  const createMethod =
+    (method: 'info' | 'warn' | 'error' | 'debug' | 'trace') =>
+    (first: unknown, ...rest: unknown[]) => {
+      if (typeof first === 'object' && first !== null && rest.length > 0) {
+        consoleLogger[method](...rest);
+      } else {
+        consoleLogger[method](first, ...rest);
+      }
+    };
+
+  wrapper.info = createMethod('info');
+  wrapper.warn = createMethod('warn');
+  wrapper.error = createMethod('error');
+  wrapper.debug = createMethod('debug');
+  wrapper.trace = createMethod('trace');
+  wrapper.fatal = createMethod('error'); // Console doesn't have fatal
+  wrapper.child = () => wrapper;
 
   return wrapper;
 };
 
-const PM2 = process.env.pm_id && process.env.name ? `${process.env.pm_id} ${process.env.name}` : undefined;
-
-if (PM2) {
-  const logOriginal = console.log;
-
-  console.log = (...args: unknown[]) => {
-    logOriginal(PM2, ...args);
-  };
-
-  const infoOriginal = console.info;
-
-  console.info = (...args: unknown[]) => {
-    infoOriginal(PM2, ...args);
-  };
-
-  const debugOriginal = console.debug;
-
-  console.debug = (...args: unknown[]) => {
-    debugOriginal(PM2, ...args);
-  };
-
-  const warnOriginal = console.warn;
-
-  console.warn = (...args: unknown[]) => {
-    warnOriginal(PM2, ...args);
-  };
-
-  const errorOriginal = console.error;
-
-  console.error = (...args: unknown[]) => {
-    errorOriginal(PM2, ...args);
-  };
-
-  const traceOriginal = console.trace;
-
-  console.trace = (...args: unknown[]) => {
-    traceOriginal(PM2, ...args);
-  };
-}
+let logger: AppLogger;
 
 if (loggingEnabled) {
   if (useJsonFormat) {
@@ -210,18 +168,14 @@ if (loggingEnabled) {
       logger = pino(loggerOptions);
     } catch (err) {
       console.error('Failed to initialize pino logger, falling back to console:', err);
-      // Fallback to console if pino fails
       logger = createConsoleWrapper(console);
     }
   } else {
-    // Use console for plain text logging (strip structured data)
     logger = createConsoleWrapper(console);
   }
 } else {
   // No-op logger when LOGGING=false
-  const noop = () => {
-    // noop
-  };
+  const noop = (): void => undefined;
   const noopLogger: NoOpLogger = {
     info: noop,
     warn: noop,
@@ -234,29 +188,58 @@ if (loggingEnabled) {
   logger = noopLogger;
 }
 
+// =============================================================================
+// PM2 CONSOLE OVERRIDE (only for plain text mode)
+// =============================================================================
+
+const PM2 = process.env.pm_id && process.env.name ? `${process.env.pm_id} ${process.env.name}` : undefined;
+
+// Only add PM2 prefix in plain text mode - JSON mode has structured fields
+if (PM2 && !useJsonFormat) {
+  const methods = ['log', 'info', 'debug', 'warn', 'error', 'trace'] as const;
+  methods.forEach(method => {
+    const original = console[method];
+    console[method] = (...args: unknown[]) => {
+      original(PM2, ...args);
+    };
+  });
+}
+
+// =============================================================================
+// HEAP SNAPSHOT HANDLER
+// =============================================================================
+
 process.on('SIGUSR2', () => {
   const pm2Name = process.env.name || 'no-pm2';
   const filename = `/tmp/Heap.${pm2Name}.${process.pid}.${new Date().toISOString().replaceAll(':', '-')}.heapsnapshot`;
   writeHeapSnapshot(filename);
   logger.info(
-    { filename, event: { category: ['process'], action: 'heap-snapshot' } },
+    {
+      file: { path: filename },
+      event: { category: ['process'], action: 'heap-snapshot', outcome: 'success' },
+    },
     `Heap snapshot written to ${filename}`
   );
 });
 
-// allowing HTTP/2 uses HTTPClient withFetch() and undici agent allowH2 option
+// =============================================================================
+// HTTP/2 SETUP
+// =============================================================================
+
 if (/on|1|true|yes/.test(process.env.ALLOW_H2?.toLowerCase())) {
   install();
-
   const { decompress, dns, retry } = interceptors;
-
   const h2Agent = new Agent({ allowH2: true }).compose(decompress(), dns(), retry());
   setGlobalDispatcher(h2Agent);
   logger.info(
-    { event: { category: ['configuration'], action: 'http2-enabled' } },
+    { event: { category: ['configuration'], action: 'http2-enabled', outcome: 'success' } },
     'installed undici globally, enabled HTTP/2 support for backend requests'
   );
 }
+
+// =============================================================================
+// PROMETHEUS METRICS SETUP
+// =============================================================================
 
 const collectDefaultMetrics = client.collectDefaultMetrics;
 
@@ -317,6 +300,10 @@ const restRequestDuration = collectDetailedMetrics
     })
   : undefined;
 
+// =============================================================================
+// CONSTANTS
+// =============================================================================
+
 const PORT = process.env.PORT || 4200;
 
 const DEPLOY_URL = getDeployURLFromEnv();
@@ -325,38 +312,44 @@ const DIST_FOLDER = join(process.cwd(), 'dist');
 
 const BROWSER_FOLDER = process.env.BROWSER_FOLDER || join(process.cwd(), 'dist', 'browser');
 
-// The Express app is exported so that it can be used by serverless Functions.
+// =============================================================================
+// Extended Request type for timing
+// =============================================================================
+
+type TimedRequest = express.Request & { startTime?: number };
+
+// =============================================================================
+// EXPRESS APP FACTORY
+// =============================================================================
+
 export function app() {
-  const logging = /on|1|true|yes/.test(process.env.LOGGING?.toLowerCase());
+  const logging = loggingEnabled;
   const logAll = /on|1|true|yes/.test(process.env.LOG_ALL?.toLowerCase());
 
   const ICM_BASE_URL = process.env.ICM_BASE_URL || environment.icmBaseURL;
-
   const SSR_HYBRID_BACKEND = process.env.SSR_HYBRID_BACKEND || ICM_BASE_URL;
 
   if (!ICM_BASE_URL) {
-    logger.error({ event: { category: ['configuration'], action: 'missing-icm-url' } }, 'ICM_BASE_URL not set');
+    logger.error(
+      { event: { category: ['configuration'], action: 'missing-icm-url', outcome: 'failure' } },
+      'ICM_BASE_URL not set'
+    );
     process.exit(1);
   }
 
+  // TLS Certificate handling
   if (process.env.TRUST_ICM) {
-    // trust https certificate if self-signed
-    // see also https://medium.com/nodejs-tips/ssl-certificate-explained-fc86f8aa43d4
-    // and https://github.com/angular/universal/issues/856#issuecomment-436364729
     process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
     logger.warn(
       {
-        event: { category: ['configuration'], action: 'tls-verification-disabled' },
-        'tls.established': false,
+        event: { category: ['configuration'], action: 'tls-verification-disabled', outcome: 'failure' },
       },
       "ignoring all TLS verification as 'TRUST_ICM' variable is set - never use this in production!"
     );
   } else {
     const [icmProtocol, icmBase] = ICM_BASE_URL.split('://');
-    // check for ssl certificate should be done, if https is used
     if (icmProtocol === 'https') {
       const https = require('https');
-
       const [, icmHost, icmPort] = /^(.*?):?([0-9]+)?[\/]*$/.exec(icmBase);
 
       const options = {
@@ -370,8 +363,11 @@ export function app() {
         logger.info(
           {
             url: { full: ICM_BASE_URL },
-            'tls.established': res.socket.authorized,
-            event: { category: ['web'], action: 'certificate-check' },
+            event: {
+              category: ['web'],
+              action: 'certificate-check',
+              outcome: res.socket.authorized ? 'success' : 'failure',
+            },
           },
           `Certificate for ${ICM_BASE_URL} authorized: ${res.socket.authorized}`
         );
@@ -404,7 +400,7 @@ export function app() {
               url: { full: ICM_BASE_URL },
               event: { category: ['web'], action: 'certificate-error', outcome: 'failure' },
             },
-            `${e.code}: The given ICM_BASE_URL ${ICM_BASE_URL} has a certificate problem. Please set 'TRUST_ICM' variable to avoid further errors for all requests to the ICM_BASE_URL - never use this in production!`
+            `${e.code}: The given ICM_BASE_URL ${ICM_BASE_URL} has a certificate problem.`
           );
         } else {
           logger.error({ error: { message: e.code }, event: { category: ['web'], outcome: 'failure' } }, e.code);
@@ -415,12 +411,9 @@ export function app() {
     }
   }
 
-  // Express server
   const server = express();
-
   const prometheusRest: { endpoint: string; duration: number }[] = [];
 
-  // setup new angular common engine SSR
   const commonEngine = new CommonEngine({
     bootstrap: AppServerModule,
     providers: [
@@ -430,90 +423,105 @@ export function app() {
     ],
   });
 
+  // ===========================================================================
+  // HTTP LOGGING MIDDLEWARE - ECS compliant
+  // ===========================================================================
+
   if (logging) {
-    // Use pino-http for ECS-compliant HTTP logging
+    // Track request start time (stored on request object, not response header)
+    server.use((req: TimedRequest, _res, next) => {
+      req.startTime = Date.now();
+      next();
+    });
+
     const isPinoLogger = (value: unknown): value is Logger =>
       !!value &&
       typeof (value as Logger).info === 'function' &&
-      typeof (value as Logger).error === 'function' &&
       typeof (value as Logger).child === 'function' &&
-      !!(value as Logger).levels; // Check for levels property to distinguish from console wrapper
+      !!(value as Logger).levels;
 
     const httpLogger = (() => {
       try {
         if (!isPinoLogger(logger)) {
-          // Fallback: logger is not a pino logger (e.g., console), use morgan for plain text HTTP logging
+          // Fallback to morgan for plain text mode
           const morgan = require('morgan');
-          const logFormat = morgan.tiny;
-          return morgan(logFormat, {
+          return morgan('tiny', {
             skip: (req: express.Request, res: express.Response) =>
               req.originalUrl.startsWith('/INTERSHOP/static') || (res.statusCode < 400 && !logAll),
           });
         }
 
+        // ECS-compliant pino-http configuration
         return pinoHttp({
           logger,
           autoLogging: {
             ignore: (req: express.Request) => req.originalUrl.startsWith('/INTERSHOP/static'),
           },
+          // Don't log req/res objects - we build ECS fields in customProps
+          serializers: {
+            req: () => undefined,
+            res: () => undefined,
+            responseTime: () => undefined,
+          },
+          customAttributeKeys: {
+            req: 'httpReq',
+            res: 'httpRes',
+          },
           customLogLevel: (_req: express.Request, res: express.Response, err?: Error) => {
             if (res.statusCode >= 500 || err) {
               return 'error';
-            } else if (res.statusCode >= 400) {
+            }
+            if (res.statusCode >= 400) {
               return 'warn';
-            } else if (logAll) {
+            }
+            if (logAll) {
               return 'info';
             }
             return 'silent';
           },
-          customSuccessMessage: (req: express.Request, _res: express.Response) => `${req.method} ${req.originalUrl}`,
+          customSuccessMessage: (req: express.Request) => `${req.method} ${req.originalUrl}`,
           customErrorMessage: (_req: express.Request, _res: express.Response, err: Error) =>
             err?.message || 'Request failed',
-          customAttributeKeys: {
-            req: 'http.request',
-            res: 'http.response',
-            err: 'error',
-            // NOTE: pino-http `responseTime` is in milliseconds. ECS `event.duration` expects nanoseconds,
-            // so we expose a unit-specific field name instead of misusing `event.duration`.
-            responseTime: 'event.duration_ms',
-          },
-          customProps: (request: express.Request, res: express.Response) => {
-            // Only add ECS fields when response is finished to avoid duplication
-            if (!res.headersSent) {
-              return {};
-            }
-
+          // ECS-compliant custom properties for HTTP logs
+          customProps: (req: TimedRequest, res: express.Response) => {
             const statusCode = res.statusCode;
-            let eventOutcome: 'success' | 'failure' | 'unknown';
+            const duration = req.startTime ? (Date.now() - req.startTime) * 1_000_000 : undefined; // nanoseconds
 
+            let eventOutcome: 'success' | 'failure' | 'unknown' = 'unknown';
             if (statusCode >= 200 && statusCode < 400) {
               eventOutcome = 'success';
             } else if (statusCode >= 400 && statusCode < 600) {
               eventOutcome = 'failure';
-            } else {
-              eventOutcome = 'unknown';
             }
 
-            const props: Record<string, unknown> = {
-              url: {
-                original: request.originalUrl,
-                path: request.path,
-              },
+            return {
               event: {
                 kind: 'event',
                 category: ['web'],
                 type: ['access'],
                 outcome: eventOutcome,
+                duration,
+              },
+              http: {
+                request: {
+                  method: req.method,
+                  referrer: req.headers.referer,
+                },
+                response: {
+                  status_code: statusCode,
+                },
+              },
+              url: {
+                original: req.originalUrl,
+                path: req.path,
+              },
+              user_agent: {
+                original: req.headers['user-agent'],
+              },
+              source: {
+                ip: req.ip,
               },
             };
-
-            if (request.headers['user-agent']) {
-              props.user_agent = {
-                original: request.headers['user-agent'],
-              };
-            }
-
-            return props;
           },
         });
       } catch (err) {
@@ -525,7 +533,10 @@ export function app() {
     server.use(httpLogger);
   }
 
-  // seo robots.txt
+  // ===========================================================================
+  // ROBOTS.TXT
+  // ===========================================================================
+
   const pathToRobotsTxt = join(DIST_FOLDER, 'robots.txt');
   if (fs.existsSync(pathToRobotsTxt)) {
     server.use(robots(pathToRobotsTxt));
@@ -552,45 +563,47 @@ export function app() {
     );
   }
 
+  // ===========================================================================
+  // HYBRID REDIRECT
+  // ===========================================================================
+
+  const buildICMWebURL = (config: { [is: string]: string } = {}): string =>
+    ICM_WEB_URL.replace(/\$<(\w+)>/g, (match, group) => config[group] || match);
+
   const hybridRedirect = (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const url = req.originalUrl;
     let newUrl: string;
+
     for (const entry of HYBRID_MAPPING_TABLE) {
       const icmUrlRegex = new RegExp(entry.icm);
       const pwaUrlRegex = new RegExp(entry.pwa);
       const icmMatchArray = icmUrlRegex.exec(url);
+
       if (icmMatchArray && entry.handledBy === 'pwa') {
         const config: { [is: string]: string } = {
           ...icmMatchArray.groups,
           application: environment.icmApplication || '-',
         };
         newUrl = url
-          // Rewrite configuration part of incoming ICM url
           .replace(new RegExp(ICM_CONFIG_MATCH), buildICMWebURL(config))
-          // Build pwa URL based on equally named-groups of ICM url
           .replace(icmUrlRegex, `/${entry.pwaBuild}`);
         break;
       } else if (pwaUrlRegex.exec(url) && entry.handledBy === 'icm') {
         const config: { [is: string]: string } = {};
         if (/;lang=[\w_]+/.test(url)) {
-          const [, lang] = /;lang=([\w_]+)/.exec(url);
-          config.lang = lang;
+          config.lang = /;lang=([\w_]+)/.exec(url)[1];
         }
         if (!config.lang) {
           config.lang = environment.defaultLocale;
         }
-
         if (/;currency=[\w_]+/.test(url)) {
-          const [, currency] = /;currency=([\w_]+)/.exec(url);
-          config.currency = currency;
+          config.currency = /;currency=([\w_]+)/.exec(url)[1];
         }
-
         if (/;channel=[^;]*/.test(url)) {
           config.channel = /;channel=([^;]*)/.exec(url)[1];
         } else {
           config.channel = environment.icmChannel;
         }
-
         config.application = environment.hybridApplication || environment.icmApplication;
 
         const build = [buildICMWebURL(config), entry.icmBuild].join('/');
@@ -598,15 +611,18 @@ export function app() {
         break;
       }
     }
+
     if (newUrl) {
       if (logging) {
         logger.info(
           {
-            http: { request: { method: req.method }, response: { status_code: 301 } },
-            url: { original: req.originalUrl, full: newUrl },
             event: { category: ['web'], action: 'redirect', outcome: 'success' },
+            http: {
+              request: { method: req.method },
+              response: { status_code: 301 },
+            },
+            url: { original: req.originalUrl, full: newUrl },
           },
-          // redirect from ${req.originalUrl} to ${newUrl}
           `RED ${newUrl}`
         );
       }
@@ -616,82 +632,75 @@ export function app() {
     }
   };
 
-  const buildICMWebURL = (config: { [is: string]: string } = {}): string =>
-    ICM_WEB_URL.replace(/\$<(\w+)>/g, (match, group) => config[group] || match);
-
   if (process.env.SSR_HYBRID) {
     server.use('*', hybridRedirect);
   }
 
+  // ===========================================================================
+  // ICM PROXY
+  // ===========================================================================
+
   const icmProxy = proxy(SSR_HYBRID_BACKEND, {
-    // preserve original path
     proxyReqPathResolver: req => req.originalUrl,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     proxyReqOptDecorator: (options: any) => {
       if (process.env.TRUST_ICM) {
-        // https://github.com/villadora/express-http-proxy#q-how-to-ignore-self-signed-certificates-
         options.rejectUnauthorized = false;
       }
       if (process.env.SSR_HYBRID) {
-        // Force context proto to be https otherwise ICM WA is redirecting us to https
         options.headers['X-Forwarded-Proto'] = 'https';
       }
       return options;
     },
-    // fool ICM so it thinks it's running here
-    // https://www.npmjs.com/package/express-http-proxy#preservehosthdr
     preserveHostHdr: true,
   });
 
   if (process.env.PROXY_ICM || process.env.SSR_HYBRID) {
     logger.info(
       {
-        service: { type: 'proxy', target: SSR_HYBRID_BACKEND },
+        event: { category: ['web'], action: 'proxy-setup', outcome: 'success' },
         url: { path: '/INTERSHOP' },
-        event: { category: ['web'], action: 'proxy-setup' },
       },
       "making ICM available for all requests to '/INTERSHOP'"
     );
     server.use('/INTERSHOP', icmProxy);
   }
 
+  // ===========================================================================
+  // STATIC FILE SERVING
+  // ===========================================================================
+
   function defaultCacheControl(path: string): string {
     if (/\.[0-9a-f]{16,}\./.test(path)) {
-      // file was output-hashed -> 1y
-      return 'public, max-age=31557600';
-    } else {
-      // file should be re-checked more frequently -> 5m
-      return 'public, max-age=300';
+      return 'public, max-age=31557600'; // 1 year for hashed files
     }
+    return 'public, max-age=300'; // 5 minutes for others
   }
 
   const SOURCE_MAPS_ACTIVE = /on|1|true|yes/.test(process.env.SOURCE_MAPS?.toLowerCase());
   if (SOURCE_MAPS_ACTIVE) {
     logger.warn(
       {
-        service: { environment: 'development' },
         event: { category: ['configuration'], action: 'source-maps-enabled', outcome: 'failure' },
       },
       'SOURCE_MAPS are active - never use this in production!'
     );
   }
 
-  // Serve static files from browser folder
+  // Source maps
   server.get(/\/.*\.js\.map$/, (req, res, next) => {
     if (SOURCE_MAPS_ACTIVE) {
       return express.static(BROWSER_FOLDER, {
-        setHeaders: (res, path) => {
-          res.set('Cache-Control', defaultCacheControl(path));
-        },
+        setHeaders: (res, path) => res.set('Cache-Control', defaultCacheControl(path)),
       })(req, res, next);
-    } else {
-      return res.sendStatus(404);
     }
+    return res.sendStatus(404);
   });
+
+  // JS/CSS files with deploy URL handling
   server.get(/\/.*\.(js|css)$/, (req, res) => {
-    // remove all parameters
     const path = req.originalUrl.slice(!DEPLOY_URL.startsWith('http') ? DEPLOY_URL.length : 0).replace(/[;?&].*$/, '');
     const filename = join(BROWSER_FOLDER, path);
+
     if (filename.startsWith(BROWSER_FOLDER)) {
       fs.readFile(filename, { encoding: 'utf-8' }, (err, data) => {
         if (err) {
@@ -707,6 +716,7 @@ export function app() {
     }
   });
 
+  // Cache purge endpoint
   server.purge(/\/PURGE_CACHE_ICM_CALLS$/, (_req, res) => {
     icmCallsCache.clear();
     res.sendStatus(200);
@@ -723,7 +733,7 @@ export function app() {
     });
   });
 
-  // route handler for all files that need the DEPLOY_URL replacement
+  // Assets and other files
   server.get(/\/assets\/.*|.*\.(woff2?|json)$|.*\/manifest\.webmanifest$/, (req, _, next) => {
     req.url = req.originalUrl.slice(!DEPLOY_URL.startsWith('http') ? DEPLOY_URL.length : 0).replace(/[;?&].*$/, '');
     next();
@@ -733,15 +743,15 @@ export function app() {
     req.url = req.originalUrl.replace(/[;?&].*$/, '').replace(/^.*\//g, '/');
     next();
   });
+
   server.get(
     '*.*',
     express.static(BROWSER_FOLDER, {
       setHeaders: (res, path) => {
         res.set('Cache-Control', defaultCacheControl(path));
-        // add cors headers for required resources
         if (
           DEPLOY_URL.startsWith('http') &&
-          ['manifest.webmanifest', 'woff2', 'woff', 'json'].some(match => path.endsWith(match))
+          ['manifest.webmanifest', 'woff2', 'woff', 'json'].some(m => path.endsWith(m))
         ) {
           res.set('access-control-allow-origin', '*');
         }
@@ -749,15 +759,21 @@ export function app() {
     })
   );
 
-  // complete setup and usage of new angular common engine for Angular 17+ SSR
+  // ===========================================================================
+  // ANGULAR SSR ENGINE
+  // ===========================================================================
+
   const angularCommonEngine = (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (req.originalUrl.startsWith('/assets/')) {
       if (logging) {
         logger.info(
           {
-            http: { request: { method: req.method }, response: { status_code: 404 } },
-            url: { original: req.originalUrl, path: req.path },
             event: { category: ['web'], action: 'static-asset-request', outcome: 'failure' },
+            http: {
+              request: { method: req.method },
+              response: { status_code: 404 },
+            },
+            url: { original: req.originalUrl, path: req.path },
           },
           `RES 404 ${req.originalUrl} - cannot serve static assets with Angular SSR`
         );
@@ -771,9 +787,12 @@ export function app() {
         if (logging) {
           logger.info(
             {
-              http: { request: { method: req.method, headers: { accept } }, response: { status_code: 404 } },
-              url: { original: req.originalUrl },
               event: { category: ['web'], action: 'accept-header-mismatch', outcome: 'failure' },
+              http: {
+                request: { method: req.method },
+                response: { status_code: 404 },
+              },
+              url: { original: req.originalUrl },
             },
             `RES 404 ${req.originalUrl} - accept header mismatch '${accept}'`
           );
@@ -790,7 +809,6 @@ export function app() {
 
     const url = `${req.protocol}://${req.get('host')}${req.originalUrl}`;
 
-    // Log SSR start in plain text mode (pino-http already logs in JSON mode)
     if (logging && !useJsonFormat && logAll) {
       console.log(`SSR ${req.originalUrl}`);
     }
@@ -821,34 +839,42 @@ export function app() {
           newHtml = newHtml.replace(/<base href="[^>]*>/, `<base href="${baseHref}" />`);
           newHtml = setDeployUrlInFile(DEPLOY_URL, req.originalUrl, newHtml);
 
-          // Set no-cache headers for all SSR responses
           res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
           res.send(newHtml);
         } else {
           res.status(500).send('SSR rendering failed');
         }
-        // Log SSR completion in plain text mode (pino-http already logs in JSON mode)
+
         if (logging && !useJsonFormat && (logAll || res.statusCode >= 400)) {
           console.log(`RES ${res.statusCode} ${req.originalUrl}`);
         }
       })
-      // ToDo: middleware error handling is missing
       .catch(err => {
         if (logging) {
           logger.error(
             {
-              error: { message: err.message, stack_trace: err.stack, type: err.name },
-              http: { request: { method: req.method }, response: { status_code: 500 } },
-              url: { original: req.originalUrl },
               event: { category: ['web'], action: 'ssr-render', outcome: 'failure' },
+              error: {
+                message: err.message,
+                stack_trace: err.stack,
+                type: err.name,
+              },
+              http: {
+                request: { method: req.method },
+                response: { status_code: 500 },
+              },
+              url: { original: req.originalUrl },
             },
-            `${err.message}`
+            err.message
           );
         }
-        // errors will only be logged server-side, client gets a generic error page
         next(err);
       });
   };
+
+  // ===========================================================================
+  // PROMETHEUS MIDDLEWARE
+  // ===========================================================================
 
   if (/^(on|1|true|yes)$/i.test(process.env.PROMETHEUS)) {
     const onFinished = require('on-finished');
@@ -885,19 +911,20 @@ export function app() {
 
   logger.info(
     {
-      service: { name: 'pwa-ssr' },
+      event: { category: ['configuration'], action: 'icm-base-url', outcome: 'success' },
       url: { full: ICM_BASE_URL },
-      event: { category: ['configuration'], action: 'icm-base-url' },
     },
     `ICM_BASE_URL is ${ICM_BASE_URL}`
   );
 
-  // running behind nginx - make sure to use all x-forwarded headers correctly
-  // see https://expressjs.com/en/guide/behind-proxies.html
   server.set('trust proxy', true);
 
   return server;
 }
+
+// =============================================================================
+// PROMETHEUS MESSAGE HANDLER
+// =============================================================================
 
 if (/^(on|1|true|yes)$/i.test(process.env.PROMETHEUS)) {
   type MetricsMessage = { topic: string };
@@ -906,15 +933,16 @@ if (/^(on|1|true|yes)$/i.test(process.env.PROMETHEUS)) {
       client.register.getMetricsAsJSON().then((data: client.MetricObject[]) => {
         process.send({
           type: 'process:msg',
-          data: {
-            body: data,
-            topic: 'returnMetrics',
-          },
+          data: { body: data, topic: 'returnMetrics' },
         });
       });
     }
   });
 }
+
+// =============================================================================
+// SERVER STARTUP
+// =============================================================================
 
 function run() {
   const http = require('http');
@@ -923,28 +951,23 @@ function run() {
 
   logger.info(
     {
-      service: { name: 'pwa-ssr', version: pkg.version },
-      host: { hostname: os.hostname() },
-      server: { port: PORT },
-      url: { full: `http://${os.hostname()}:${PORT}` },
       event: { category: ['web'], action: 'server-start', outcome: 'success' },
+      server: { port: PORT },
+      host: { hostname: os.hostname() },
+      url: { full: `http://${os.hostname()}:${PORT}` },
     },
     `Node Express server listening on http://${os.hostname()}:${PORT}`
   );
 
   logger.info(
     {
-      service: { name: 'pwa-ssr' },
+      event: { category: ['file'], action: 'static-files-path', outcome: 'success' },
       file: { path: BROWSER_FOLDER },
-      event: { category: ['file'], action: 'static-files-path' },
     },
     `serving static files from ${BROWSER_FOLDER}`
   );
 }
 
-// Webpack will replace 'require' with '__webpack_require__'
-// '__non_webpack_require__' is a proxy to Node 'require'
-// The below code is to ensure that the server is run only when not requiring the bundle.
 // eslint-disable-next-line @typescript-eslint/naming-convention
 declare const __non_webpack_require__: NodeJS.Require;
 
