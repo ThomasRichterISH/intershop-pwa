@@ -67,7 +67,7 @@ jobs:
 
           # Warm up nginx cache for each URL
           echo "Warming up nginx cache..."
-          urls=$(jq -r '.ci.collect.url[]' .github/lighthouse/performance-desktop.lighthouserc.json)
+          urls=$(jq -r '.ci.collect.url[]' .github/lighthouse/configurations/performance-desktop.lighthouserc.json)
           for url in $urls; do
             echo "Warming up $url"
             for i in {1..5}; do
