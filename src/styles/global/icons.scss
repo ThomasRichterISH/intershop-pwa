@@ -1,10 +1,21 @@
-.ng-fa-icon {
+.bi {
+  width: 1em;
+  height: 1em;
+}
+
+.ng-fa-icon,
+.bi {
   line-height: 1;
 }
 
 .btn-tool {
   .ng-fa-icon {
     font-size: 22px;
+  }
+
+  .bi {
+    font-size: 22px;
+    font-weight: bold;
   }
 
   & ~ .btn-tool {
