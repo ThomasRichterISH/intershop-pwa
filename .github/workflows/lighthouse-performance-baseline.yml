@@ -41,13 +41,13 @@ jobs:
           compose-file: '.github/lighthouse/docker-compose.yml'
           up-flags: '--build'
 
-      - name: Warm up nginx cache
-        run: |
-          urls=$(jq -r '.ci.collect.url[]' .github/lighthouse/configurations/performance-desktop.lighthouserc.json)
-          for url in $urls; do
-            echo "Warming up $url"
-            curl -s "$url" >/dev/null
-          done
+      # - name: Warm up nginx cache
+      #   run: |
+      #     urls=$(jq -r '.ci.collect.url[]' .github/lighthouse/configurations/performance-desktop.lighthouserc.json)
+      #     for url in $urls; do
+      #       echo "Warming up $url"
+      #       curl -s "$url" >/dev/null
+      #     done
 
       - name: Run Lighthouse CI performance audits (desktop + mobile)
         env:
