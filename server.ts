@@ -151,7 +151,6 @@ if (PM2 && !useJsonFormat) {
   });
 }
 
-// Heap snapshot handler
 process.on('SIGUSR2', () => {
   const pm2Name = process.env.name || 'no-pm2';
   const filename = `/tmp/Heap.${pm2Name}.${process.pid}.${new Date().toISOString().replaceAll(':', '-')}.heapsnapshot`;
@@ -179,7 +178,6 @@ if (/on|1|true|yes/.test(process.env.ALLOW_H2?.toLowerCase())) {
   );
 }
 
-// Prometheus metrics
 const collectDefaultMetrics = client.collectDefaultMetrics;
 
 const metricsDetailLevel =
@@ -416,7 +414,6 @@ export function app() {
     server.use(httpLogger);
   }
 
-  // robots.txt
   const pathToRobotsTxt = join(DIST_FOLDER, 'robots.txt');
   if (fs.existsSync(pathToRobotsTxt)) {
     server.use(robots(pathToRobotsTxt));
@@ -443,7 +440,6 @@ export function app() {
     );
   }
 
-  // Hybrid redirect
   const buildICMWebURL = (config: { [is: string]: string } = {}): string =>
     ICM_WEB_URL.replace(/\$<(\w+)>/g, (match, group) => config[group] || match);
 
@@ -518,7 +514,6 @@ export function app() {
     server.use('*', hybridRedirect);
   }
 
-  // ICM proxy
   const icmProxy = proxy(SSR_HYBRID_BACKEND, {
     // preserve original path
     proxyReqPathResolver: req => req.originalUrl,
@@ -583,7 +578,6 @@ export function app() {
     }
   });
 
-  // JS/CSS files with deploy URL handling
   server.get(/\/.*\.(js|css)$/, (req, res) => {
     // remove all parameters
     const path = req.originalUrl.slice(!DEPLOY_URL.startsWith('http') ? DEPLOY_URL.length : 0).replace(/[;?&].*$/, '');
@@ -603,7 +597,6 @@ export function app() {
     }
   });
 
-  // Cache purge endpoint
   server.purge(/\/PURGE_CACHE_ICM_CALLS$/, (_req, res) => {
     icmCallsCache.clear();
     res.sendStatus(200);
@@ -758,7 +751,6 @@ export function app() {
       });
   };
 
-  // PROMETHEUS
   if (/^(on|1|true|yes)$/i.test(process.env.PROMETHEUS)) {
     const onFinished = require('on-finished');
 
@@ -807,7 +799,6 @@ export function app() {
   return server;
 }
 
-// PROMETHEUS message handler
 if (/^(on|1|true|yes)$/i.test(process.env.PROMETHEUS)) {
   type MetricsMessage = { topic: string };
   process.on('message', (msg: MetricsMessage) => {
@@ -825,7 +816,6 @@ if (/^(on|1|true|yes)$/i.test(process.env.PROMETHEUS)) {
   });
 }
 
-// Server startup
 function run() {
   const http = require('http');
   http.createServer(app()).listen(PORT);
