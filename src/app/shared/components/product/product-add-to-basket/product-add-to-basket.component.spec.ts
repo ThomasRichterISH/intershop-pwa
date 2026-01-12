@@ -8,6 +8,7 @@ import { instance, mock, when } from 'ts-mockito';
 import { AccountFacade } from 'ish-core/facades/account.facade';
 import { CheckoutFacade } from 'ish-core/facades/checkout.facade';
 import { ProductContextFacade } from 'ish-core/facades/product-context.facade';
+import { Pricing } from 'ish-core/models/price/price.model';
 import { ProductView } from 'ish-core/models/product-view/product-view.model';
 
 import { ProductAddToBasketComponent } from './product-add-to-basket.component';
@@ -26,6 +27,7 @@ describe('Product Add To Basket Component', () => {
     when(accountFacade.userLoading$).thenReturn(of(false));
 
     context = mock(ProductContextFacade);
+    when(context.select('prices')).thenReturn(of({ salePrice: 1 } as unknown as Pricing));
     when(context.select('displayProperties', 'addToBasket')).thenReturn(of(true));
     when(context.select('product')).thenReturn(of({} as ProductView));
     when(context.select('quantity')).thenReturn(of(1));
