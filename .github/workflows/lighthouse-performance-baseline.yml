@@ -71,8 +71,14 @@ jobs:
       #       done
       #     done
 
-      - name: Start containers
-        run: docker compose -f ".github/lighthouse/docker-compose.yml" up -d --build
+      # - name: Start containers
+      #   run: docker compose -f ".github/lighthouse/docker-compose.yml" up -d --build
+
+      - name: Run docker compose
+        uses: hoverkraft-tech/compose-action@v2
+        with:
+          compose-file: './github/lighthouse/docker-compose.yml'
+          up-flags: '--build'
 
       - name: Run Lighthouse CI performance audits (desktop + mobile)
         env:
