@@ -45,7 +45,7 @@ class SSRErrorHandler implements ErrorHandler {
     let extra: Record<string, unknown> | undefined;
 
     if (error instanceof HttpErrorResponse) {
-      message = `SSR Error: ${error.message}`;
+      message = `ERROR: ${error.message}`;
       extra = {
         error: {
           message: error.message,
@@ -57,7 +57,7 @@ class SSRErrorHandler implements ErrorHandler {
         url: { original: error.url },
       };
     } else if (error instanceof Error) {
-      message = `SSR Error: ${error.message}`;
+      message = `ERROR: ${error.message}`;
       extra = {
         error: {
           message: error.message,
@@ -67,18 +67,18 @@ class SSRErrorHandler implements ErrorHandler {
       };
     } else if (typeof error === 'object') {
       try {
-        message = `SSR Error: ${JSON.stringify(error)}`;
+        message = `ERROR: ${JSON.stringify(error)}`;
         extra = {
           error: { details: JSON.stringify(error) },
         };
       } catch (_) {
-        message = 'SSR Error: Cannot stringify error object';
+        message = 'ERROR (cannot stringify)';
         extra = {
-          error: { message: 'Cannot stringify error object' },
+          error: { message: 'cannot stringify' },
         };
       }
     } else {
-      message = `SSR Error: ${String(error)}`;
+      message = `ERROR: ${String(error)}`;
       extra = {
         error: { message: String(error) },
       };

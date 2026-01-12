@@ -31,11 +31,11 @@ import {
 import { getDeployURLFromEnv, setDeployUrlInFile } from './src/ssr/deploy-url';
 
 // Service identification - consistent across all logs
-const SERVICE_NAME = process.env.PM2_APP_NAME || process.env.name || 'intershop-pwa';
+const SERVICE_NAME = process.env.name || 'intershop-pwa';
 
 const SERVICE_VERSION = pkg.version || 'unknown';
 
-const SERVICE_NODE_NAME = process.env.PM2_INSTANCE_ID || '0';
+const SERVICE_NODE_NAME = process.env.NODE_APP_INSTANCE?.toString() || '0';
 
 // Check for explicit JSON format request
 const useJsonFormat = /on|1|true|yes/.test(process.env.LOGFORMAT?.toLowerCase());
