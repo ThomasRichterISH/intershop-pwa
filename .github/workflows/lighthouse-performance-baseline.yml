@@ -35,41 +35,44 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build PWA
-        run: npm run build
+      # - name: Build PWA
+      #   run: npm run build
 
-      - name: Start PWA
-        run: npm run serve &
+      # - name: Start PWA
+      #   run: npm run serve &
 
-      - name: Build & start nginx and warm up cache
-        run: |
-          set -euo pipefail
+      # - name: Build & start nginx and warm up cache
+      #   run: |
+      #     set -euo pipefail
 
-          # Build nginx image
-          docker build -t intershop-pwa-nginx nginx/
+      #     # Build nginx image
+      #     docker build -t intershop-pwa-nginx nginx/
 
-          # Start nginx proxy
-          docker run -d --name nginx-ssr \
-            -p 8080:80 \
-            --add-host host.docker.internal:host-gateway \
-            -e UPSTREAM_PWA=http://host.docker.internal:4200 \
-            intershop-pwa-nginx
+      #     # Start nginx proxy
+      #     docker run -d --name nginx-ssr \
+      #       -p 8080:80 \
+      #       --add-host host.docker.internal:host-gateway \
+      #       -e UPSTREAM_PWA=http://host.docker.internal:4200 \
+      #       intershop-pwa-nginx
 
-          # Wait for nginx to be ready
-          echo "Waiting for nginx on port 8080..."
-          for i in {1..60}; do
-            curl -fsS http://localhost:8080/home >/dev/null && break || sleep 1
-          done
+      #     # Wait for nginx to be ready
+      #     echo "Waiting for nginx on port 8080..."
+      #     for i in {1..60}; do
+      #       curl -fsS http://localhost:8080/home >/dev/null && break || sleep 1
+      #     done
 
-          # Warm up nginx cache for each URL
-          echo "Warming up nginx cache..."
-          urls=$(jq -r '.ci.collect.url[]' .github/lighthouse/configurations/performance-desktop.lighthouserc.json)
-          for url in $urls; do
-            echo "Warming up $url"
-            for i in {1..5}; do
-              curl -s "$url" >/dev/null
-            done
-          done
+      #     # Warm up nginx cache for each URL
+      #     echo "Warming up nginx cache..."
+      #     urls=$(jq -r '.ci.collect.url[]' .github/lighthouse/configurations/performance-desktop.lighthouserc.json)
+      #     for url in $urls; do
+      #       echo "Warming up $url"
+      #       for i in {1..5}; do
+      #         curl -s "$url" >/dev/null
+      #       done
+      #     done
+
+      - name: Start containers
+        run: docker compose -f ".github/lighthouse/docker-compose.yml" up --build
 
       - name: Run Lighthouse CI performance audits (desktop + mobile)
         env:
@@ -117,3 +120,7 @@ jobs:
           name: lighthouse-mobile-reports
           path: lighthouse-mobile-reports/
           if-no-files-found: warn
+
+      - name: Stop containers
+        if: always()
+        run: docker compose -f ".github/lighthouse/docker-compose.yml" down
