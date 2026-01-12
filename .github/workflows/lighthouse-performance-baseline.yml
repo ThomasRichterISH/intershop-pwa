@@ -72,7 +72,7 @@ jobs:
       #     done
 
       - name: Start containers
-        run: docker compose -f ".github/lighthouse/docker-compose.yml" up --build
+        run: docker compose -f ".github/lighthouse/docker-compose.yml" up -d --build
 
       - name: Run Lighthouse CI performance audits (desktop + mobile)
         env:
