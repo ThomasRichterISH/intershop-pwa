@@ -77,7 +77,7 @@ jobs:
       - name: Run docker compose
         uses: hoverkraft-tech/compose-action@v2
         with:
-          compose-file: './github/lighthouse/docker-compose.yml'
+          compose-file: '.github/lighthouse/docker-compose.yml'
           up-flags: '--build'
 
       - name: Run Lighthouse CI performance audits (desktop + mobile)
@@ -127,6 +127,6 @@ jobs:
           path: lighthouse-mobile-reports/
           if-no-files-found: warn
 
-      - name: Stop containers
-        if: always()
-        run: docker compose -f ".github/lighthouse/docker-compose.yml" down
+      # - name: Stop containers
+      #   if: always()
+      #   run: docker compose -f ".github/lighthouse/docker-compose.yml" down
