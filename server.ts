@@ -388,11 +388,6 @@ export function app() {
           autoLogging: {
             ignore: (req: express.Request) => req.originalUrl.startsWith('/INTERSHOP/static'),
           },
-          customProps: (req: TimedRequest) => ({
-            event: {
-              duration: req.startTime ? (Date.now() - req.startTime) * 1e6 : undefined,
-            },
-          }),
           customLogLevel: (_req: express.Request, res: express.Response, err?: Error) => {
             if (res.statusCode >= 500 || err) {
               return 'error';
@@ -408,6 +403,15 @@ export function app() {
           customSuccessMessage: (req: express.Request) => `${req.method} ${req.originalUrl}`,
           customErrorMessage: (_req: express.Request, _res: express.Response, err: Error) =>
             err?.message || 'Request failed',
+          // duration is not included and needs to be added manually
+          // customProps cannot be used since it doubles the duration field in the JSON
+          customSuccessObject: (req: TimedRequest, _res: express.Response, val: object) => ({
+            ...val,
+            event: {
+              ...(val as any).event,
+              duration: req.startTime ? (Date.now() - req.startTime) * 1_000_000 : undefined,
+            },
+          }),
         });
       } catch (err) {
         console.error('Failed to initialize pino-http middleware:', err);
