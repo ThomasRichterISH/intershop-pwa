@@ -4,13 +4,13 @@ services:
   pwa:
     image: intershophub/intershop-pwa-ssr
     build:
-      context: .
+      context: ../../.
     environment:
       ICM_BASE_URL: 'https://develop.icm.intershop.de'
 
   nginx:
     image: intershophub/intershop-pwa-nginx
-    build: nginx
+    build: ../../nginx
     depends_on:
       - pwa
     ports:
