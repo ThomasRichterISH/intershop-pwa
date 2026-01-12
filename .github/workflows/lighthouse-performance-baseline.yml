@@ -35,50 +35,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # - name: Build PWA
-      #   run: npm run build
-
-      # - name: Start PWA
-      #   run: npm run serve &
-
-      # - name: Build & start nginx and warm up cache
-      #   run: |
-      #     set -euo pipefail
-
-      #     # Build nginx image
-      #     docker build -t intershop-pwa-nginx nginx/
-
-      #     # Start nginx proxy
-      #     docker run -d --name nginx-ssr \
-      #       -p 8080:80 \
-      #       --add-host host.docker.internal:host-gateway \
-      #       -e UPSTREAM_PWA=http://host.docker.internal:4200 \
-      #       intershop-pwa-nginx
-
-      #     # Wait for nginx to be ready
-      #     echo "Waiting for nginx on port 8080..."
-      #     for i in {1..60}; do
-      #       curl -fsS http://localhost:8080/home >/dev/null && break || sleep 1
-      #     done
-
-      #     # Warm up nginx cache for each URL
-      #     echo "Warming up nginx cache..."
-      #     urls=$(jq -r '.ci.collect.url[]' .github/lighthouse/configurations/performance-desktop.lighthouserc.json)
-      #     for url in $urls; do
-      #       echo "Warming up $url"
-      #       for i in {1..5}; do
-      #         curl -s "$url" >/dev/null
-      #       done
-      #     done
-
-      # - name: Start containers
-      #   run: docker compose -f ".github/lighthouse/docker-compose.yml" up -d --build
-
-      - name: Run docker compose
+      - name: Run docker compose to start SSR and nginx
         uses: hoverkraft-tech/compose-action@v2
         with:
           compose-file: '.github/lighthouse/docker-compose.yml'
           up-flags: '--build'
+
+      - name: Warm up nginx cache
+        run: |
+          urls=$(jq -r '.ci.collect.url[]' .github/lighthouse/configurations/performance-desktop.lighthouserc.json)
+          for url in $urls; do
+            echo "Warming up $url"
+            curl -s "$url" >/dev/null
+          done
 
       - name: Run Lighthouse CI performance audits (desktop + mobile)
         env:
@@ -86,30 +55,16 @@ jobs:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: |
-          set -euo pipefail
-
-          echo "LHCI desktop"
+          echo "Lighthouse CI (desktop)"
           npx lhci autorun --config=.github/lighthouse/configurations/performance-desktop.lighthouserc.json
-          echo "Desktop run completed. Checking directory structure:"
-          ls -la .lighthouseci/ || echo "No .lighthouseci directory found"
-
           mkdir -p lighthouse-desktop-reports
-          cp -r .lighthouseci/* lighthouse-desktop-reports/ || echo "No files to copy"
-
-          echo "Files in lighthouse-desktop-reports:"
-          ls -la lighthouse-desktop-reports/ || echo "Directory not found"
-
-          echo "LHCI mobile"
+          cp -r .lighthouseci/* lighthouse-desktop-reports || echo "No files to copy"
           rm -rf .lighthouseci
-          npx lhci autorun --config=.github/lighthouse/configurations/performance-mobile.lighthouserc.json
-          echo "Mobile run completed. Checking directory structure:"
-          ls -la .lighthouseci/ || echo "No .lighthouseci directory found"
 
+          echo "Lighthouse CI (mobile)"
+          npx lhci autorun --config=.github/lighthouse/configurations/performance-mobile.lighthouserc.json
           mkdir -p lighthouse-mobile-reports
           cp -r .lighthouseci/* lighthouse-mobile-reports/ || echo "No files to copy"
-
-          echo "Files in lighthouse-mobile-reports:"
-          ls -la lighthouse-mobile-reports/ || echo "Directory not found"
 
       - name: Upload Desktop Lighthouse reports
         if: always()
@@ -126,7 +81,3 @@ jobs:
           name: lighthouse-mobile-reports
           path: lighthouse-mobile-reports/
           if-no-files-found: warn
-
-      # - name: Stop containers
-      #   if: always()
-      #   run: docker compose -f ".github/lighthouse/docker-compose.yml" down

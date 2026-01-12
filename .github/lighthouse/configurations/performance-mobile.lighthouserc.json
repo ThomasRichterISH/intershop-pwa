@@ -3,14 +3,14 @@
     "collect": {
       "numberOfRuns": 5,
       "url": [
-        "http://localhost:8080/home",
-        "http://localhost:8080/computers-ctgComputers",
-        "http://localhost:8080/computers/notebooks-and-pcs/notebooks-ctgComputers.1835.151",
-        "http://localhost:8080/computers/notebooks-and-pcs/notebooks/microsoft-surface-book-2-256gb-152-prd201807231-04-ctgComputers.1835.151",
-        "http://localhost:8080/quick-order",
-        "http://localhost:8080/page/page.helpdesk.pagelet2-Page",
-        "http://localhost:8080/page/page.demodisclaimer",
-        "http://localhost:8080/compare"
+        "http://localhost:4200/home",
+        "http://localhost:4200/computers-ctgComputers",
+        "http://localhost:4200/computers/notebooks-and-pcs/notebooks-ctgComputers.1835.151",
+        "http://localhost:4200/computers/notebooks-and-pcs/notebooks/microsoft-surface-book-2-256gb-152-prd201807231-04-ctgComputers.1835.151",
+        "http://localhost:4200/quick-order",
+        "http://localhost:4200/page/page.helpdesk.pagelet2-Page",
+        "http://localhost:4200/page/page.demodisclaimer",
+        "http://localhost:4200/compare"
       ],
       "settings": {
         "formFactor": "mobile",
@@ -38,17 +38,17 @@
     }
   },
   "urlConfig": {
-    "http://localhost:8080/home": ["Home"],
-    "http://localhost:8080/computers-ctgComputers": ["Category"],
-    "http://localhost:8080/computers/notebooks-and-pcs/notebooks-ctgComputers.1835.151": [
+    "http://localhost:4200/home": ["Home"],
+    "http://localhost:4200/computers-ctgComputers": ["Category"],
+    "http://localhost:4200/computers/notebooks-and-pcs/notebooks-ctgComputers.1835.151": [
       "Product List"
     ],
-    "http://localhost:8080/computers/notebooks-and-pcs/notebooks/microsoft-surface-book-2-256gb-152-prd201807231-04-ctgComputers.1835.151": [
+    "http://localhost:4200/computers/notebooks-and-pcs/notebooks/microsoft-surface-book-2-256gb-152-prd201807231-04-ctgComputers.1835.151": [
       "Product Detail"
     ],
-    "http://localhost:8080/quick-order": ["Quick Order"],
-    "http://localhost:8080/page/page.helpdesk.pagelet2-Page": ["Helpdesk"],
-    "http://localhost:8080/page/page.demodisclaimer": ["Demo Disclaimer"],
-    "http://localhost:8080/compare": ["Product Comparison"]
+    "http://localhost:4200/quick-order": ["Quick Order"],
+    "http://localhost:4200/page/page.helpdesk.pagelet2-Page": ["Helpdesk"],
+    "http://localhost:4200/page/page.demodisclaimer": ["Demo Disclaimer"],
+    "http://localhost:4200/compare": ["Product Comparison"]
   }
 }
