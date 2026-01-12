@@ -70,6 +70,7 @@
     "@angular/router": "^17.3.12",
     "@angular/service-worker": "^17.3.12",
     "@angular/ssr": "^17.3.17",
+    "@elastic/ecs-pino-format": "^1.5.0",
     "@fortawesome/angular-fontawesome": "^0.14.1",
     "@fortawesome/fontawesome-svg-core": "^6.7.2",
     "@fortawesome/free-solid-svg-icons": "^6.7.2",

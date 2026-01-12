@@ -1,4 +1,6 @@
 /* eslint-disable no-console */
+import { ecsFormat } from '@elastic/ecs-pino-format';
+import pino from 'pino';
 
 // Shared ECS logging utility for SSR
 export function logECS(level: 'info' | 'error', message: string, extra?: Record<string, unknown>): void {
@@ -9,26 +11,16 @@ export function logECS(level: 'info' | 'error', message: string, extra?: Record<
     const SERVICE_VERSION = process.env.npm_package_version || 'unknown';
     const SERVICE_NODE_NAME = process.env.PM2_INSTANCE_ID || '0';
 
-    const logEntry = {
-      '@timestamp': new Date().toISOString(),
-      ecs: { version: '8.11' },
-      service: {
-        name: SERVICE_NAME,
-        version: SERVICE_VERSION,
-        node: { name: SERVICE_NODE_NAME },
-      },
-      process: { pid: process.pid },
-      event: {
-        kind: 'event',
-        category: ['web'],
-        type: [level === 'error' ? 'error' : 'info'],
-        outcome: level === 'error' ? 'failure' : 'success',
-      },
-      log: { level },
-      message,
-      ...extra,
-    };
-    console.log(JSON.stringify(logEntry));
+    const logger = pino(
+      ecsFormat({
+        serviceName: SERVICE_NAME,
+        serviceVersion: SERVICE_VERSION,
+        serviceNodeName: SERVICE_NODE_NAME,
+        convertErr: true,
+      })
+    );
+
+    logger[level](extra || {}, message);
   } else {
     console[level](message);
   }

@@ -96,6 +96,8 @@ http {
                                   '"service":{"name":"intershop-pwa-nginx"}'
                                   ','
                                   '"host":{"hostname":"$hostname"}'
+                                  ','
+                                  '"message":"$request_method $request_uri $status $body_bytes_sent - $request_time s"'
                                 '}';
 
     # Keep simple 'main' format for compatibility

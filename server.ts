@@ -1,5 +1,6 @@
 /* eslint-disable no-console, no-restricted-imports, complexity, @typescript-eslint/no-var-requires, @typescript-eslint/no-explicit-any, ish-custom-rules/no-var-before-return, unicorn/no-null */
 import { CommonEngine } from '@angular/ssr';
+import { ecsFormat } from '@elastic/ecs-pino-format';
 import * as express from 'express';
 import * as proxy from 'express-http-proxy';
 import * as robots from 'express-robots-txt';
@@ -29,9 +30,6 @@ import {
 } from './src/main.server';
 import { getDeployURLFromEnv, setDeployUrlInFile } from './src/ssr/deploy-url';
 
-// ECS (Elastic Common Schema) version
-const ECS_VERSION = '8.11';
-
 // Service identification - consistent across all logs
 const SERVICE_NAME = process.env.PM2_APP_NAME || process.env.name || 'intershop-pwa';
 
@@ -47,51 +45,13 @@ const loggingEnabled = /on|1|true|yes/.test(process.env.LOGGING?.toLowerCase());
 
 // Logger options for pino
 const loggerOptions: pino.LoggerOptions = useJsonFormat
-  ? {
-      // ECS-compliant base fields - nested objects for proper structure
-      base: {
-        ecs: { version: ECS_VERSION },
-        service: {
-          name: SERVICE_NAME,
-          version: SERVICE_VERSION,
-          node: { name: SERVICE_NODE_NAME },
-        },
-        process: { pid: process.pid },
-      },
-      // Custom timestamp in ECS format
-      timestamp: () => `,"@timestamp":"${new Date().toISOString()}"`,
-      // Message key for ECS
-      messageKey: 'message',
-      // Format log level as ECS expects
-      formatters: {
-        level(label: string) {
-          return { log: { level: label } };
-        },
-        log(object: Record<string, unknown>) {
-          const ecsObject: Record<string, unknown> = {};
-
-          // Early return for empty objects
-          if (!object || Object.keys(object).length === 0) {
-            return ecsObject;
-          }
-
-          // Copy all own enumerable fields except 'args' to maintain ECS compliance
-          Object.keys(object).forEach(key => {
-            if (key !== 'args') {
-              ecsObject[key] = object[key];
-            }
-          });
-
-          // Add ECS web fields for HTTP requests
-          if (object.req && typeof object.req === 'object' && (object.req as any).method) {
-            // ECS fields are already added by pinoHttp customProps for HTTP logs
-            // Do not add them again here to avoid duplication
-          }
-
-          return ecsObject;
-        },
-      },
-    }
+  ? ecsFormat({
+      serviceName: SERVICE_NAME,
+      serviceVersion: SERVICE_VERSION,
+      serviceNodeName: SERVICE_NODE_NAME,
+      convertReqRes: true, // Enable HTTP request/response conversion
+      convertErr: true, // Enable error conversion
+    })
   : {
       // Plain text mode - minimal formatting
       base: { name: 'intershop-pwa' },
@@ -431,16 +391,6 @@ export function app() {
           autoLogging: {
             ignore: (req: express.Request) => req.originalUrl.startsWith('/INTERSHOP/static'),
           },
-          // Don't log req/res objects - we build ECS fields in customProps
-          serializers: {
-            req: () => undefined,
-            res: () => undefined,
-            responseTime: () => undefined,
-          },
-          customAttributeKeys: {
-            req: 'httpReq',
-            res: 'httpRes',
-          },
           customLogLevel: (_req: express.Request, res: express.Response, err?: Error) => {
             if (res.statusCode >= 500 || err) {
               return 'error';
@@ -456,47 +406,6 @@ export function app() {
           customSuccessMessage: (req: express.Request) => `${req.method} ${req.originalUrl}`,
           customErrorMessage: (_req: express.Request, _res: express.Response, err: Error) =>
             err?.message || 'Request failed',
-          // ECS-compliant custom properties for HTTP logs
-          customProps: (req: TimedRequest, res: express.Response) => {
-            const statusCode = res.statusCode;
-            const duration = req.startTime ? (Date.now() - req.startTime) * 1_000_000 : undefined; // nanoseconds
-
-            let eventOutcome: 'success' | 'failure' | 'unknown' = 'unknown';
-            if (statusCode >= 200 && statusCode < 400) {
-              eventOutcome = 'success';
-            } else if (statusCode >= 400 && statusCode < 600) {
-              eventOutcome = 'failure';
-            }
-
-            return {
-              event: {
-                kind: 'event',
-                category: ['web'],
-                type: ['access'],
-                outcome: eventOutcome,
-                duration,
-              },
-              http: {
-                request: {
-                  method: req.method,
-                  referrer: req.headers.referer,
-                },
-                response: {
-                  status_code: statusCode,
-                },
-              },
-              url: {
-                original: req.originalUrl,
-                path: req.path,
-              },
-              user_agent: {
-                original: req.headers['user-agent'],
-              },
-              source: {
-                ip: req.ip,
-              },
-            };
-          },
         });
       } catch (err) {
         console.error('Failed to initialize pino-http middleware:', err);
