@@ -138,19 +138,6 @@ if (loggingEnabled) {
   logger = noopLogger;
 }
 
-const PM2 = process.env.pm_id && process.env.name ? `${process.env.pm_id} ${process.env.name}` : undefined;
-
-// Only add PM2 prefix in plain text mode - JSON mode has structured fields
-if (PM2 && !useJsonFormat) {
-  const methods = ['log', 'info', 'debug', 'warn', 'error', 'trace'] as const;
-  methods.forEach(method => {
-    const original = console[method];
-    console[method] = (...args: unknown[]) => {
-      original(PM2, ...args);
-    };
-  });
-}
-
 process.on('SIGUSR2', () => {
   const pm2Name = process.env.name || 'no-pm2';
   const filename = `/tmp/Heap.${pm2Name}.${process.pid}.${new Date().toISOString().replaceAll(':', '-')}.heapsnapshot`;
@@ -237,6 +224,19 @@ const restRequestDuration = collectDetailedMetrics
     })
   : undefined;
 
+const PM2 = process.env.pm_id && process.env.name ? `${process.env.pm_id} ${process.env.name}` : undefined;
+
+// Only add PM2 prefix in plain text mode - JSON mode has structured fields
+if (PM2 && !useJsonFormat) {
+  const methods = ['log', 'info', 'debug', 'warn', 'error', 'trace'] as const;
+  methods.forEach(method => {
+    const original = console[method];
+    console[method] = (...args: unknown[]) => {
+      original(PM2, ...args);
+    };
+  });
+}
+
 const PORT = process.env.PORT || 4200;
 
 const DEPLOY_URL = getDeployURLFromEnv();
@@ -249,7 +249,6 @@ type TimedRequest = express.Request & { startTime?: number };
 
 // The Express app is exported so that it can be used by serverless Functions.
 export function app() {
-  const logging = loggingEnabled;
   const logAll = /on|1|true|yes/.test(process.env.LOG_ALL?.toLowerCase());
 
   const ICM_BASE_URL = process.env.ICM_BASE_URL || environment.icmBaseURL;
@@ -358,7 +357,7 @@ export function app() {
   });
 
   // HTTP logging middleware
-  if (logging) {
+  if (loggingEnabled) {
     // Track request start time (stored on request object, not response header)
     server.use((req: TimedRequest, _res, next) => {
       req.startTime = Date.now();
@@ -389,6 +388,11 @@ export function app() {
           autoLogging: {
             ignore: (req: express.Request) => req.originalUrl.startsWith('/INTERSHOP/static'),
           },
+          customProps: (req: TimedRequest) => ({
+            event: {
+              duration: req.startTime ? (Date.now() - req.startTime) * 1e6 : undefined,
+            },
+          }),
           customLogLevel: (_req: express.Request, res: express.Response, err?: Error) => {
             if (res.statusCode >= 500 || err) {
               return 'error';
@@ -491,7 +495,7 @@ export function app() {
     }
 
     if (newUrl) {
-      if (logging) {
+      if (loggingEnabled) {
         logger.info(
           {
             event: { category: ['web'], action: 'redirect', outcome: 'success' },
@@ -643,7 +647,7 @@ export function app() {
   // complete setup and usage of new angular common engine for Angular 17+ SSR
   const angularCommonEngine = (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (req.originalUrl.startsWith('/assets/')) {
-      if (logging) {
+      if (loggingEnabled) {
         logger.info(
           {
             event: { category: ['web'], action: 'static-asset-request', outcome: 'failure' },
@@ -662,7 +666,7 @@ export function app() {
     if (req.headers.accept) {
       const accept = req.headers.accept.toLowerCase();
       if (!accept.includes('html') && ['css', 'image', 'json', 'javascript'].some(inc => accept.includes(inc))) {
-        if (logging) {
+        if (loggingEnabled) {
           logger.info(
             {
               event: { category: ['web'], action: 'accept-header-mismatch', outcome: 'failure' },
@@ -687,7 +691,7 @@ export function app() {
 
     const url = `${req.protocol}://${req.get('host')}${req.originalUrl}`;
 
-    if (logging && !useJsonFormat && logAll) {
+    if (loggingEnabled && !useJsonFormat && logAll) {
       console.log(`SSR ${req.originalUrl}`);
     }
 
@@ -724,12 +728,12 @@ export function app() {
           res.status(500).send('SSR rendering failed');
         }
 
-        if (logging && !useJsonFormat && (logAll || res.statusCode >= 400)) {
+        if (loggingEnabled && !useJsonFormat && (logAll || res.statusCode >= 400)) {
           console.log(`RES ${res.statusCode} ${req.originalUrl}`);
         }
       })
       .catch(err => {
-        if (logging) {
+        if (loggingEnabled) {
           logger.error(
             {
               event: { category: ['web'], action: 'ssr-render', outcome: 'failure' },

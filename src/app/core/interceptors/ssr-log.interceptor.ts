@@ -35,7 +35,27 @@ export class SSRLogInterceptor implements HttpInterceptor {
         const size = res instanceof HttpResponse ? ` ${JSON.stringify(res.body)?.length}` : '';
 
         const message = `${req.method} ${req.urlWithParams} ${res.status}${size} - ${duration} ms`;
-        logECS('info', message);
+
+        // Add HTTP context similar to server.ts pinoHttp logs
+        const httpContext = {
+          http: {
+            request: {
+              method: req.method,
+            },
+            response: {
+              status_code: res.status,
+            },
+          },
+          url: {
+            original: req.urlWithParams,
+            path: req.url,
+          },
+          event: {
+            duration: parseFloat(duration) * 1e6, // Convert ms to nanoseconds for ECS compliance
+          },
+        };
+
+        logECS('info', message, httpContext);
       }
     };
 

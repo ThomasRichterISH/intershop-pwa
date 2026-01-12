@@ -14,6 +14,8 @@ export function logECS(level: 'info' | 'error', message: string, extra?: Record<
     const SERVICE_NODE_NAME = process.env.NODE_APP_INSTANCE?.toString() || '0';
 
     const logger = pino(
+      // ECS formatter for app-level logging (server.ts uses convertReqRes for pinoHttp)
+      // convertReqRes only works with pinoHttp middleware, not manual logging calls
       ecsFormat({
         serviceName: SERVICE_NAME,
         serviceVersion: SERVICE_VERSION,
@@ -22,7 +24,7 @@ export function logECS(level: 'info' | 'error', message: string, extra?: Record<
       })
     );
 
-    logger[level](extra || {}, message);
+    logger[level]({ ...extra }, message);
   } else {
     console[level](message);
   }
