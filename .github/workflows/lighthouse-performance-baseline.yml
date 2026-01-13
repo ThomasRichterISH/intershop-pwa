@@ -5,7 +5,7 @@ on:
   push:
     branches:
       - develop
-      - feat/lighthouse-action # temporary branch for lighthouse action testing
+    #  - feat/lighthouse-action # temporary branch for lighthouse action testing
 
 concurrency:
   group: ${{ github.workflow }}

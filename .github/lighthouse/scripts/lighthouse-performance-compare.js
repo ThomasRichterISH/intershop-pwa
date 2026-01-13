@@ -114,7 +114,7 @@ function deltaEmojiFrom(curr, base) {
   return '➖';
 }
 
-function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCurr, pageNames = {}) {
+function renderPerPagePerformanceTable(deskBase, deskCurr, mobBase, mobCurr, pageNames = {}) {
   const mapScores = list => {
     const m = new Map();
     for (const e of list || []) {
@@ -145,8 +145,7 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
   });
   if (!urls.length) return '';
 
-  let md = `### ${title}\n\n`;
-  md += `| Page | Desktop | Δ Desktop | Mobile | Δ Mobile |\n`;
+  let md = `| Page | Desktop | Δ Desktop | Mobile | Δ Mobile |\n`;
   md += `|---|---:|---:|---:|---:|\n`;
   for (const u of urls) {
     const dBase = dB.get(u);
@@ -175,9 +174,9 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
     currentMobile: args['current-mobile'] || 'current-mobile',
     out: args.out || 'lighthouse-performance-comparison.md',
     desktopConfig:
-      args['desktop-config'] || path.join(__dirname, '../../lighthouse/performance-desktop.lighthouserc.json'),
+      args['desktop-config'] || path.join(__dirname, '../configurations/performance-desktop.lighthouserc.json'),
     mobileConfig:
-      args['mobile-config'] || path.join(__dirname, '../../lighthouse/performance-mobile.lighthouserc.json'),
+      args['mobile-config'] || path.join(__dirname, '../configurations/performance-mobile.lighthouserc.json'),
   };
   const aggregate = args.aggregate || 'median';
 
@@ -190,7 +189,7 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
 
   const hasPerUrl = arr => Array.isArray(arr) && arr.length > 0;
 
-  let body = '## Lighthouse Comparison\n\n';
+  let body = '### Lighthouse Performance Comparison\n\n';
   if (
     hasPerUrl(perUrlBaselineDesktop) ||
     hasPerUrl(perUrlCurrentDesktop) ||
@@ -198,7 +197,6 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
     hasPerUrl(perUrlCurrentMobile)
   ) {
     body += renderPerPagePerformanceTable(
-      'Per Page (Performance)',
       perUrlBaselineDesktop,
       perUrlCurrentDesktop,
       perUrlBaselineMobile,

@@ -2,9 +2,9 @@ name: Lighthouse Performance Compare
 
 on:
   workflow_dispatch:
-  # push:
-  #   branches:
-  #     - feat/lighthouse-action # temporary branch for lighthouse action testing
+  push:
+    branches:
+      - feat/lighthouse-action # temporary branch for lighthouse action testing
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
