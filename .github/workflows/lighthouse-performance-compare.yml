@@ -2,9 +2,9 @@ name: Lighthouse Performance Compare
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feat/lighthouse-action # temporary branch for lighthouse action testing
+  # push:
+  #   branches:
+  #     - feat/lighthouse-action # temporary branch for lighthouse action testing
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -67,11 +67,13 @@ jobs:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: |
+          echo "Lighthouse CI (desktop)"
           npx lhci autorun --config=.github/lighthouse/configurations/performance-desktop.lighthouserc.json
-          mkdir -p current-desktop && cp -r .lighthouseci/* current-desktop || true
-          rm -rf .lighthouseci
+          mv .lighthouseci lighthouse-desktop-current
+
+          echo "Lighthouse CI (mobile)"
           npx lhci autorun --config=.github/lighthouse/configurations/performance-mobile.lighthouserc.json
-          mkdir -p current-mobile && cp -r .lighthouseci/* current-mobile || true
+          mv .lighthouseci lighthouse-mobile-current
 
       - name: Download baseline desktop artifact
         uses: dawidd6/action-download-artifact@v6
@@ -79,19 +81,18 @@ jobs:
           workflow: lighthouse-performance-baseline.yml
           # branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || github.ref_name }}
           branch: ${{ github.ref_name }}
-          name: lighthouse-desktop-reports
-          path: baseline-desktop
+          name: lighthouse-reports-baseline
           if_no_artifact_found: warn
 
-      - name: Download baseline mobile artifact
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          workflow: lighthouse-performance-baseline.yml
-          # branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || github.ref_name }}
-          branch: ${{ github.ref_name }}
-          name: lighthouse-mobile-reports
-          path: baseline-mobile
-          if_no_artifact_found: warn
+      # - name: Download baseline mobile artifact
+      #   uses: dawidd6/action-download-artifact@v6
+      #   with:
+      #     workflow: lighthouse-performance-baseline.yml
+      #     # branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || github.ref_name }}
+      #     branch: ${{ github.ref_name }}
+      #     name: lighthouse-mobile-reports
+      #     path: baseline-mobile
+      #     if_no_artifact_found: warn
 
       # - name: Fallback download baseline desktop (PR head branch)
       #   if: github.event_name == 'pull_request'
@@ -132,20 +133,20 @@ jobs:
         run: |
           node .github/lighthouse/scripts/lighthouse-performance-compare.js \
             --aggregate=median \
-            --baseline-desktop baseline-desktop \
-            --current-desktop current-desktop \
-            --baseline-mobile baseline-mobile \
-            --current-mobile current-mobile \
+            --baseline-desktop lighthouse-desktop-baseline \
+            --current-desktop lighthouse-desktop-current \
+            --baseline-mobile lighthouse-mobile-baseline \
+            --current-mobile lighthouse-mobile-current \
             --out lighthouse-performance-comparison.md
 
       - name: Upload current Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: current-lighthouse-reports
+          name: lighthouse-reports-current
           path: |
-            current-desktop/
-            current-mobile/
+            lighthouse-desktop-current
+            lighthouse-mobile-current
           if-no-files-found: warn
 
       - name: Find pull request

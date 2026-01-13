@@ -5,7 +5,7 @@ on:
   push:
     branches:
       - develop
-      # - feat/lighthouse-action # temporary branch for lighthouse action testing
+      - feat/lighthouse-action # temporary branch for lighthouse action testing
 
 concurrency:
   group: ${{ github.workflow }}
@@ -65,27 +65,18 @@ jobs:
         run: |
           echo "Lighthouse CI (desktop)"
           npx lhci autorun --config=.github/lighthouse/configurations/performance-desktop.lighthouserc.json
-          mkdir -p lighthouse-desktop-reports
-          cp -r .lighthouseci/* lighthouse-desktop-reports || echo "No files to copy"
-          rm -rf .lighthouseci
+          mv .lighthouseci lighthouse-desktop-baseline
 
           echo "Lighthouse CI (mobile)"
           npx lhci autorun --config=.github/lighthouse/configurations/performance-mobile.lighthouserc.json
-          mkdir -p lighthouse-mobile-reports
-          cp -r .lighthouseci/* lighthouse-mobile-reports/ || echo "No files to copy"
+          mv .lighthouseci lighthouse-mobile-baseline
 
-      - name: Upload Desktop Lighthouse reports
+      - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: lighthouse-desktop-reports
-          path: lighthouse-desktop-reports/
-          if-no-files-found: warn
-
-      - name: Upload Mobile Lighthouse reports
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: lighthouse-mobile-reports
-          path: lighthouse-mobile-reports/
+          name: lighthouse-reports-baseline
+          path: |
+            lighthouse-desktop-baseline
+            lighthouse-mobile-baseline
           if-no-files-found: warn
