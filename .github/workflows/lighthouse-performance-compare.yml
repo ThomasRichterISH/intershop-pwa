@@ -1,0 +1,163 @@
+name: Lighthouse Performance Compare
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/lighthouse-action # temporary branch for lighthouse action testing
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  lighthouse-performance-compare:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.17.1
+          cache: npm
+
+      - name: Setup Chrome
+        uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run docker compose to start SSR and nginx
+        uses: hoverkraft-tech/compose-action@v2
+        with:
+          compose-file: '.github/lighthouse/docker-compose.yml'
+          up-flags: '--build'
+
+      - name: Warm up nginx cache
+        run: |
+          # Wait for nginx to be ready
+          echo "Waiting for nginx"
+          for i in {1..6}; do
+            curl -fsS http://localhost:4200/home >/dev/null && break || sleep 10
+          done
+
+          # Warm up nginx cache
+          echo "Warming up nginx cache"
+          urls=$(jq -r '.ci.collect.url[]' .github/lighthouse/configurations/performance-desktop.lighthouserc.json)
+          for url in $urls; do
+            echo "Warming up $url"
+            curl -s "$url" >/dev/null
+          done
+
+      - name: Run Lighthouse CI performance audits (desktop + mobile)
+        env:
+          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          echo "Lighthouse CI (desktop)"
+          npx lhci autorun --config=.github/lighthouse/configurations/performance-desktop.lighthouserc.json
+          mv .lighthouseci lighthouse-desktop-current
+
+          echo "Lighthouse CI (mobile)"
+          npx lhci autorun --config=.github/lighthouse/configurations/performance-mobile.lighthouserc.json
+          mv .lighthouseci lighthouse-mobile-current
+
+      - name: Download baseline desktop artifact
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: lighthouse-performance-baseline.yml
+          # branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || github.ref_name }}
+          branch: ${{ github.ref_name }}
+          name: lighthouse-reports-baseline
+          if_no_artifact_found: warn
+
+      # - name: Download baseline mobile artifact
+      #   uses: dawidd6/action-download-artifact@v6
+      #   with:
+      #     workflow: lighthouse-performance-baseline.yml
+      #     # branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || github.ref_name }}
+      #     branch: ${{ github.ref_name }}
+      #     name: lighthouse-mobile-reports
+      #     path: baseline-mobile
+      #     if_no_artifact_found: warn
+
+      # - name: Fallback download baseline desktop (PR head branch)
+      #   if: github.event_name == 'pull_request'
+      #   uses: dawidd6/action-download-artifact@v6
+      #   with:
+      #     workflow: lighthouse-performance-baseline.yml
+      #     branch: ${{ github.head_ref }}
+      #     name: lighthouse-desktop-reports
+      #     path: baseline-desktop-fallback
+      #     if_no_artifact_found: warn
+
+      # - name: Fallback download baseline mobile (PR head branch)
+      #   if: github.event_name == 'pull_request'
+      #   uses: dawidd6/action-download-artifact@v6
+      #   with:
+      #     workflow: lighthouse-performance-baseline.yml
+      #     branch: ${{ github.head_ref }}
+      #     name: lighthouse-mobile-reports
+      #     path: baseline-mobile-fallback
+      #     if_no_artifact_found: warn
+
+      # - name: Normalize baseline folders (prefer base branch, fallback to head)
+      #   run: |
+      #     set -euo pipefail
+      #     has_json() { find "$1" -type f -name 'lhr-*.json' | grep -q .; }
+      #     if ! has_json baseline-desktop && [ -d baseline-desktop-fallback ]; then
+      #       mkdir -p baseline-desktop
+      #       cp -R baseline-desktop-fallback/** baseline-desktop/ 2>/dev/null || true
+      #     fi
+      #     if ! has_json baseline-mobile && [ -d baseline-mobile-fallback ]; then
+      #       mkdir -p baseline-mobile
+      #       cp -R baseline-mobile-fallback/** baseline-mobile/ 2>/dev/null || true
+      #     fi
+      #     echo "::group::Inspect baseline-desktop"; ls -laR baseline-desktop || true; echo "::endgroup::"
+      #     echo "::group::Inspect baseline-mobile";  ls -laR baseline-mobile  || true; echo "::endgroup::"
+
+      - name: Generate comparison markdown
+        run: |
+          node .github/lighthouse/scripts/lighthouse-performance-compare.js \
+            --aggregate=median \
+            --baseline-desktop lighthouse-desktop-baseline \
+            --current-desktop lighthouse-desktop-current \
+            --baseline-mobile lighthouse-mobile-baseline \
+            --current-mobile lighthouse-mobile-current \
+            --out lighthouse-performance-comparison.md
+
+      - name: Upload current Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports-current
+          path: |
+            lighthouse-desktop-current
+            lighthouse-mobile-current
+          if-no-files-found: warn
+
+      - name: Find pull request
+        uses: juliangruber/find-pull-request-action@v1
+        id: find-pull-request
+        with:
+          branch: ${{ github.ref_name }}
+
+      - name: Comment results on pull request
+        if: ${{ steps.find-pull-request.outputs.number != '' }}
+        uses: peter-evans/create-or-update-comment@v5
+        with:
+          issue-number: ${{ steps.find-pull-request.outputs.number }}
+          body-file: lighthouse-performance-comparison.md
