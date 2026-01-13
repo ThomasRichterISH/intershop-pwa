@@ -114,9 +114,7 @@ function deltaEmojiFrom(curr, base) {
   return '➖';
 }
 
-function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCurr, labels, pageNames = {}) {
-  const currentLabel = labels?.current || 'Current';
-
+function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCurr, pageNames = {}) {
   const mapScores = list => {
     const m = new Map();
     for (const e of list || []) {
@@ -148,7 +146,7 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
   if (!urls.length) return '';
 
   let md = `### ${title}\n\n`;
-  md += `| Page | Desktop ${currentLabel} | Δ Desktop | Mobile ${currentLabel} | Δ Mobile |\n`;
+  md += `| Page | Desktop | Δ Desktop | Mobile | Δ Mobile |\n`;
   md += `|---|---:|---:|---:|---:|\n`;
   for (const u of urls) {
     const dBase = dB.get(u);
@@ -205,10 +203,6 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
       perUrlCurrentDesktop,
       perUrlBaselineMobile,
       perUrlCurrentMobile,
-      {
-        baseline: 'Baseline',
-        current: 'Current',
-      },
       { ...desktopConfig.pageNames, ...mobileConfig.pageNames }
     );
   } else {
