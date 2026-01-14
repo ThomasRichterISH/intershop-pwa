@@ -37,6 +37,9 @@ const SERVICE_VERSION = pkg.version || 'unknown';
 
 const SERVICE_NODE_NAME = process.env.NODE_APP_INSTANCE?.toString() || '0';
 
+// Service identification - consistent across all logs
+const LOGGER_SOURCE = 'server.ts';
+
 // Check for explicit JSON format request
 const useJsonFormat = /on|1|true|yes/.test(process.env.LOGFORMAT?.toLowerCase());
 
@@ -115,7 +118,7 @@ let logger: AppLogger;
 if (loggingEnabled) {
   if (useJsonFormat) {
     try {
-      logger = pino(loggerOptions);
+      logger = pino(loggerOptions).child({ log: { logger: LOGGER_SOURCE } });
     } catch (err) {
       console.error('Failed to initialize pino logger, falling back to console:', err);
       logger = createConsoleWrapper(console);
@@ -144,6 +147,7 @@ process.on('SIGUSR2', () => {
   writeHeapSnapshot(filename);
   logger.info(
     {
+      log: { logger: LOGGER_SOURCE },
       file: { path: filename },
       event: { category: ['process'], action: 'heap-snapshot', outcome: 'success' },
     },
@@ -407,10 +411,6 @@ export function app() {
           // customProps cannot be used since it doubles the duration field in the JSON
           customSuccessObject: (req: TimedRequest, _res: express.Response, val: object) => ({
             ...val,
-            log: {
-              ...(val as any).log,
-              logger: 'server.ts',
-            },
             event: {
               ...(val as any).event,
               duration: req.startTime ? (Date.now() - req.startTime) * 1_000_000 : undefined,
