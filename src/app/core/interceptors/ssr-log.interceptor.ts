@@ -9,6 +9,8 @@ import {
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 
+import { logECS } from 'ish-core/utils/ssr-logging.utils';
+
 export class SSRLogInterceptor implements HttpInterceptor {
   private logging = /on|1|true|yes/.test(process.env.LOGGING?.toLowerCase());
 
@@ -32,8 +34,28 @@ export class SSRLogInterceptor implements HttpInterceptor {
         const duration = (performance.now() - start).toFixed(2);
         const size = res instanceof HttpResponse ? ` ${JSON.stringify(res.body)?.length}` : '';
 
-        // eslint-disable-next-line no-console
-        console.log(`${req.method} ${req.urlWithParams} ${res.status}${size} - ${duration} ms`);
+        const message = `${req.method} ${req.urlWithParams} ${res.status}${size} - ${duration} ms`;
+
+        // Add HTTP context similar to server.ts pinoHttp logs
+        const httpContext = {
+          http: {
+            request: {
+              method: req.method,
+            },
+            response: {
+              status_code: res.status,
+            },
+          },
+          url: {
+            original: req.urlWithParams,
+            path: req.url,
+          },
+          event: {
+            duration: Math.round(parseFloat(duration) * 1e6), // Convert ms to nanoseconds (integer) for ECS compliance
+          },
+        };
+
+        logECS('info', message, 'ssr-log.interceptor', httpContext);
       }
     };
 
