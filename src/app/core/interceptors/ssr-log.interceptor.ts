@@ -51,11 +51,11 @@ export class SSRLogInterceptor implements HttpInterceptor {
             path: req.url,
           },
           event: {
-            duration: parseFloat(duration) * 1e6, // Convert ms to nanoseconds for ECS compliance
+            duration: Math.round(parseFloat(duration) * 1e6), // Convert ms to nanoseconds (integer) for ECS compliance
           },
         };
 
-        logECS('info', message, httpContext);
+        logECS('info', message, 'ssr-log.interceptor', httpContext);
       }
     };
 

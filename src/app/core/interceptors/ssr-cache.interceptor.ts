@@ -21,7 +21,7 @@ const config: () => Record<string, string> = once(() => {
     try {
       return JSON.parse(CACHE_CONFIG);
     } catch (err) {
-      logECS('error', `ERROR parsing CACHE_ICM_CALLS: ${err.message}`, {
+      logECS('error', `ERROR parsing CACHE_ICM_CALLS: ${err.message}`, 'ssr-cache.interceptor', {
         error: {
           message: err.message,
           type: 'ParseError',
@@ -40,7 +40,7 @@ const cacheTime = memoize((url): number => {
     try {
       return parseTimeToSeconds(timeString);
     } catch (err) {
-      logECS('error', `ERROR setting up CACHE_ICM_CALLS: ${err.message}`, {
+      logECS('error', `ERROR setting up CACHE_ICM_CALLS: ${err.message}`, 'ssr-cache.interceptor', {
         error: {
           message: err.message,
           type: 'ParseError',

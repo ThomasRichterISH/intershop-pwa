@@ -84,7 +84,7 @@ class SSRErrorHandler implements ErrorHandler {
       };
     }
 
-    logECS('error', message, extra);
+    logECS('error', message, 'app.server.module', extra);
   }
 }
 

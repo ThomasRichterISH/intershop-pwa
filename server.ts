@@ -407,6 +407,10 @@ export function app() {
           // customProps cannot be used since it doubles the duration field in the JSON
           customSuccessObject: (req: TimedRequest, _res: express.Response, val: object) => ({
             ...val,
+            log: {
+              ...(val as any).log,
+              logger: 'server.ts',
+            },
             event: {
               ...(val as any).event,
               duration: req.startTime ? (Date.now() - req.startTime) * 1_000_000 : undefined,

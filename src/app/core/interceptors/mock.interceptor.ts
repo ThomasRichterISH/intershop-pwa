@@ -38,7 +38,7 @@ export class MockInterceptor implements HttpInterceptor {
     const commands = this.router.parseUrl(mockUrl)?.root?.children?.[PRIMARY_OUTLET]?.segments?.map(s => s.path);
     const newUrl = this.router.createUrlTree(commands)?.toString();
 
-    logECS('info', `redirecting '${req.url}' to '${newUrl}'`, {
+    logECS('info', `redirecting '${req.url}' to '${newUrl}'`, 'mock.interceptor', {
       url: { original: req.url, redirect: newUrl },
     });
 
