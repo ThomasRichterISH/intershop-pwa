@@ -87,7 +87,7 @@ type NoOpLogger = {
 
 // Wrapper to convert structured logging to plain text when using console
 const createConsoleWrapper = (consoleLogger: typeof console): ConsoleLogger => {
-  const wrapper = {} as ConsoleLogger;
+  const wrapper: Partial<ConsoleLogger> = {};
 
   const createMethod =
     (method: 'info' | 'warn' | 'error' | 'debug' | 'trace') =>
@@ -105,9 +105,9 @@ const createConsoleWrapper = (consoleLogger: typeof console): ConsoleLogger => {
   wrapper.debug = createMethod('debug');
   wrapper.trace = createMethod('trace');
   wrapper.fatal = createMethod('error'); // Console doesn't have fatal
-  wrapper.child = () => wrapper;
+  wrapper.child = () => wrapper as ConsoleLogger;
 
-  return wrapper;
+  return wrapper as ConsoleLogger;
 };
 
 let logger: AppLogger;
